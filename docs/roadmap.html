@@ -459,7 +459,7 @@ blockquote{margin:1.4em 0;padding:4px 18px;border-left:2px solid var(--rule);col
 2. 写経（既存コードの書き写し）は1回まで。2回目は何も見ずに書き直す。
 3. 実装は `src/` に置き、`uv run pytest tests/test_phaseNN.py -v` がすべて通るまで次へ進まない。
 4. GPUを使う学習は、始める前に1ステップの時間とVRAMを計測し、学習時間を見積もる（共通基盤B）。
-5. 実験ごとに `experiments.md` へ設定と結果を1行で記録し、時系列課題の結果は ts\_scoreboard.md に記録する。
+5. 実験ごとに `experiments.md` へ設定と結果を1行で記録し、時系列課題の結果は `rppg_scoreboard.md` に記録する。
 6. 章の終わりに確認問題を紙で解く。1つのPhaseに想定の2倍以上かかったら、付録Aを確認してから先へ進む。
 
 ## 第0章 環境構築（Windows + uv）
@@ -475,13 +475,13 @@ blockquote{margin:1.4em 0;padding:4px 18px;border-left:2px solid var(--rule);col
 | メモリ | 16GB | 32GB |
 | 空きディスク | 30GB（データセット・チェックポイント込み） | 100GB（SSD） |
 
-Phase 1〜10 はGPUがなくても進められます。GPUがない場合は、後述の pyproject.toml で CUDA 版の指定を外せばCPU版が入ります。
+Phase 1〜10 はGPUがなくても進められます。GPUがない場合は、手順3の pyproject.toml で CUDA 版の指定を外せばCPU版が入ります。
 
 ### 手順1：NVIDIA ドライバの確認
 
 1. NVIDIA 公式サイト（または NVIDIA App）から最新の Game Ready / Studio ドライバを入れる。
 2. PowerShell で `nvidia-smi` を実行し、右上の **CUDA Version** を確認する。これは「このドライバが対応できるCUDAの上限」です。
-3. 12.8 以上なら手順3の設定（cu128）をそのまま使えます。12.6〜12.7 なら設定内の `cu128` を `cu126` に置き換えます。
+3. 12.8 以上（13.x を含む）なら手順3の設定（cu128）をそのまま使えます。12.6〜12.7 ならドライバの更新がおすすめです。更新できない場合は `pyproject.toml` の `cu128` を3か所とも `cu126` に置き換えます。
 
 **CUDA Toolkit と cuDNN の個別インストールは不要です。** PyTorch の CUDA 版パッケージに必要なランタイムが同梱されています。むしろ別途入れたToolkitとの混同がトラブルの原因になります。
 
@@ -497,38 +497,33 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 
 PowerShell を **開き直して** `uv --version` と `git --version` がどちらも表示されればOKです。
 
-### 手順3：プロジェクトの作成
+### 手順3：リポジトリの取得と依存関係のインストール
 
-作業フォルダは **`C:\dev\dl-roadmap` のように、日本語・空白を含まず、OneDrive の同期対象外の場所** に作ります。日本語パスやOneDrive同期はデータセット読み込みやキャッシュで不具合の原因になります。
+作業フォルダは **`C:\dev\dl-roadmap` のように、日本語・空白を含まず、OneDrive の同期対象外の場所** に置きます。日本語パスやOneDrive同期はデータセット読み込みやキャッシュで不具合の原因になります。
 
 ```powershell
 mkdir C:\dev; cd C:\dev
-uv init dl-roadmap --python 3.12
+git clone <このリポジトリのURL> dl-roadmap
 cd dl-roadmap
+uv sync
 ```
 
-生成された `pyproject.toml` を VS Code で開き、中身を次の内容に **丸ごと置き換えます**。
+`uv sync` は、リポジトリに含まれる `pyproject.toml` と `uv.lock`（バージョン固定）に従って `.venv` を作り、依存関係をまとめて入れます。Python 3.12 が無ければ uv が自動で用意します。初回は数GBのダウンロードで10分前後かかります。
+
+`pyproject.toml` の要点は次のとおりです（すでに設定済みなので書き換えは不要）。
 
 ```toml
 [project]
-name = "dl-roadmap"
-version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-  "torch>=2.7",
-  "torchvision>=0.22",
-  "numpy",
-  "matplotlib",
-  "scikit-learn",
-  "tqdm",
-  "einops",
-  "imageio",
-  "tensorboard",
-  "torchmetrics[image]",   # FID 評価用（torch-fidelity と scipy も入る）
+  "torch>=2.7", "torchvision>=0.22", "numpy", "scipy", "matplotlib", "scikit-learn",
+  "tqdm", "einops", "imageio", "tensorboard",
+  "torchmetrics[image]",   # FID 評価用（torch-fidelity も入る）
+  "transformers",          # Phase 20 の CLIP テキストエンコーダ
 ]
 
 [dependency-groups]
-dev = ["pytest", "ipykernel"]
+dev = ["pytest", "ipykernel", "ipywidgets"]
 
 # PyTorch だけを NVIDIA CUDA 版の配布元から取得する
 [tool.uv.sources]
@@ -539,41 +534,38 @@ torchvision = [{ index = "pytorch-cu128", marker = "sys_platform == 'win32'" }]
 name = "pytorch-cu128"
 url = "https://download.pytorch.org/whl/cu128"
 explicit = true
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["."]
-markers = ["gpu: GPUが必要なテスト", "slow: 数分以上かかるテスト"]
-```
-
-保存したら、依存関係をまとめて入れます（初回は数GBのダウンロードで10分前後かかります）。
-
-```powershell
-uv sync
 ```
 
 - `explicit = true` によって、CUDA版の配布元は torch と torchvision にだけ使われ、他のパッケージは通常の PyPI から入ります。
 - 何も指定しないと Windows では **CPU版の torch が入る** ため、この設定が最重要です。
+- 2026年10月時点で、Windows の cu128 配布元から入るのは torch 2.11 です。このロードマップの全Phaseはこの版で動作を確認しています。`nvidia-smi` の CUDA Version が 13.x のPCでも cu128 版はそのまま動きます。
 - GPUがないPCでは `[tool.uv.sources]` と `[[tool.uv.index]]` の2ブロックを削除して `uv sync` します。
+- 新しいパッケージが必要になったら `uv add パッケージ名` で追加します（`pyproject.toml` と `uv.lock` が更新されます）。
 
 ### 手順4：VS Code の設定
 
 1. VS Code で `C:\dev\dl-roadmap` フォルダを開く。
-2. 拡張機能「Python」「Jupyter」をインストールする。
-3. `Ctrl+Shift+P` →「Python: Select Interpreter」→ `.\.venv\Scripts\python.exe` を選ぶ。
+2. 右下に出る「推奨拡張機能」の案内から「Python」「Jupyter」をインストールする。
+3. インタープリタは `.vscode/settings.json` で `.venv` を既定にしてある。表示されない場合は `Ctrl+Shift+P` →「Python: Select Interpreter」→ `.\.venv\Scripts\python.exe` を選ぶ。
 4. ノートブック（`.ipynb`）を開いたら、右上の「カーネルの選択」でも同じ `.venv` を選ぶ。
 
 ターミナルでは仮想環境の有効化（`Activate.ps1`）は不要です。**すべて `uv run` を頭に付けて実行** すれば、自動的に `.venv` が使われます。有効化しようとして「スクリプトの実行が無効」と出る問題もこれで避けられます。
 
 ### 手順5：動作確認
 
-`tests/test_env.py` を作り、次の内容を保存します。
+`tests/test_env.py` は用意済みです。中身は次のとおりです。
 
 ```python
+import shutil
+import pytest
 import torch
 
+# nvidia-smi が無い ＝ NVIDIA ドライバが無い PC は CPU 構成として扱う
+HAS_NVIDIA = shutil.which("nvidia-smi") is not None
+pytestmark = pytest.mark.skipif(not HAS_NVIDIA, reason="NVIDIA GPU が見つからないため CPU 構成として扱います")
+
 def test_torch_is_cuda_build():
-    # '+cpu' なら CPU 版が入っている（手順3の設定を見直す）
+    # '+cpu' なら CPU 版が入っている（pyproject.toml の [tool.uv.sources] を見直す）
     assert torch.version.cuda is not None, f"CPU版です: {torch.__version__}"
 
 def test_gpu_available():
@@ -590,7 +582,8 @@ def test_autograd_on_gpu():
 uv run pytest tests/test_env.py -v
 ```
 
-3件すべて `PASSED` なら準備完了です。失敗したら付録Aのトラブル対処表を確認します。
+3件すべて `PASSED` なら準備完了です（GPUのないPCでは3件とも `SKIPPED`）。失敗したら付録Aのトラブル対処表を確認します。
+続けて `uv run pytest` で全体を流し、`failed` や `error` が出ないことを確かめます（まだ実装していない Phase は `skipped` になります）。
 
 ### Windows 固有の注意点
 
@@ -604,39 +597,53 @@ uv run pytest tests/test_env.py -v
 
 ### フォルダ構成
 
-探索・可視化はノートブック、長い学習は `scripts/` のスクリプト、再利用する部品は `src/`、合否判定は `tests/` に置きます。
+探索・可視化はノートブック、長い学習は `scripts/` のスクリプト、再利用する部品は `src/`、合否判定は `tests/` に置きます。雛形・テスト・ノートブックはすべて用意済みです。
 
 ```text
 C:\dev\dl-roadmap\
-├── pyproject.toml
-├── uv.lock              # uv sync で自動生成（バージョン固定）
-├── notebooks\          # phase01_numpy.ipynb 〜 phase21_lora.ipynb
+├── pyproject.toml / uv.lock   # 依存関係（uv.lock でバージョン固定）
+├── docs\                # このマニュアル（roadmap.html と正本の roadmap.md）
+├── notebooks\           # phase01_numpy.ipynb 〜 phase21_lora.ipynb、final_dalia.ipynb
 ├── src\                 # 自分で実装する部品（雛形から始める）
+│   ├── basics.py          # Phase 1, 2
+│   ├── mlp.py             # Phase 3
+│   ├── cnn.py             # Phase 4
+│   ├── lstm.py            # Phase 5
 │   ├── attention.py       # Phase 6
 │   ├── transformer.py     # Phase 7
 │   ├── patch.py           # Phase 8, 13
+│   ├── vit.py             # Phase 8
 │   ├── diffusion.py       # Phase 9, 10, 17, 18
 │   ├── unet.py            # Phase 11
-│   ├── dit.py             # Phase 14, 20
+│   ├── dit.py             # Phase 14, 17, 20
 │   ├── vae.py             # Phase 15
 │   ├── flow.py            # Phase 19
 │   ├── lora.py            # Phase 21
-│   └── utils.py           # シード固定・チェックポイント・計測
+│   ├── utils.py           # （完成済み）シード固定・チェックポイント・計測・EMA
+│   ├── fid.py             # （完成済み）FID の計算
+│   ├── paths.py           # （完成済み）フォルダのパス
+│   ├── rppg_data.py       # （完成済み）合成データ rppg_v1
+│   ├── rppg_eval.py       # （完成済み）時系列の評価関数
+│   └── dalia_data.py      # （完成済み）実データ PPG-DaLiA
 ├── tests\               # Phaseごとの自動テスト（共通基盤A）
-├── scripts\             # train_*.py、eval_fid.py
+├── scripts\             # データ準備、FID の動作確認、長い学習の雛形（train_template.py）
+├── experiments.md       # 実験記録
+├── rppg_scoreboard.md   # 時系列トラックのスコアボード
 ├── data\                # データセット（自動ダウンロード）
 ├── runs\                # TensorBoard ログ
-└── checkpoints\         # 学習途中の保存
+├── checkpoints\         # 学習途中の保存
+└── outputs\             # 図・GIF・評価値
 ```
 
-ノートブックから `src` を読み込むには、ノートブックを `notebooks\` に置いたうえで冒頭に次を書きます。
+各ノートブックの先頭には「共通セットアップ」のセルがあり、次のことをまとめて行います。ノートブックを開いたら最初に実行します。
 
-```python
-import sys; sys.path.append("..")
-from src.attention import MultiHeadAttention
-```
+- 作業フォルダをリポジトリ直下に移し、`src` を読み込めるようにする（`from src.attention import MultiHeadAttention` のように書ける）
+- `%autoreload 2` を有効にする（`src/` を編集すると、カーネルを再起動しなくても読み直される）
+- グラフの日本語が文字化けしないようにフォントを設定し、シードを固定して `device` を用意する
 
 ### 共通の再現性設定（`src/utils.py`）
+
+`src/utils.py` は完成済みです。シード固定とデバイス選択は次のとおりです。
 
 ```python
 import random, numpy as np, torch
@@ -706,12 +713,14 @@ print(out.shape)  # 入力と同じ (2, 1, 28, 28) になるか
 
 ### 1Phaseの作業の流れ
 
-1. `src/` に雛形を作る：関数名・引数・戻り値の Shape だけを書き、本体は `raise NotImplementedError` にする。
-2. このマニュアルのテストコードを `tests/test_phaseNN.py` に写す。
+1. `src/` の雛形を読む：関数名・引数・戻り値の Shape だけが書かれ、本体は `raise NotImplementedError` になっている（用意済み）。
+2. 対応する `tests/test_phaseNN.py` を読み、何が確かめられるかを把握する（用意済み）。
 3. `uv run pytest tests/test_phaseNN.py -v` を実行し、すべて `FAILED` になることを確認する（テスト自体が動いている証拠）。
 4. 1つずつ実装し、すべて `PASSED` にする。
 5. 学習が必要なPhaseは、ノートブックで学習してチェックポイントを `checkpoints/` に保存し、`slow` 印のテストで性能を判定する。
 6. 最後に `uv run pytest -m "not slow"` で、過去Phaseのテストも含めて壊していないことを確認する。
+
+テストファイルを指定せずに全体を実行したときは、まだ実装していない関数のテストは `FAILED` ではなく `SKIPPED`（未実装）と表示されます（`tests/conftest.py` の設定）。これにより、全体実行では「着手済みの Phase を壊していないか」だけを確認できます。ファイルを指定して実行すると、未実装は従来どおり `FAILED` になります。
 
 雛形の例（`src/attention.py`）：
 
@@ -737,30 +746,34 @@ class MultiHeadAttention(nn.Module):
 
 各テストファイルが確かめる内容です。`slow` は学習済みチェックポイントを使う性能テストで、学習後に実行します。
 
-| Phase | テストファイル | 主な確認内容 | 印 |
-| --- | --- | --- | --- |
-| 0 | test\_env.py | CUDA版torch、GPU認識、GPU上の逆伝播 | gpu |
-| 1 | test\_phase01.py | (N, D) → (B, C, H, W) → (B, H, W, C) の変形が `np.moveaxis` と一致 |  |
-| 2 | test\_phase02.py | y = x²、y = sin(x²) の `.grad` が手計算の式と一致 |  |
-| 3 | test\_phase03.py | make\_moons で学習後の精度 0.95 以上 |  |
-| 4 | test\_phase04.py | 出力 Shape (B, 10)、保存済みCNNのMNISTテスト精度 0.95 以上 | slow |
-| 5 | test\_phase05.py | 出力 Shape、未来予測のMSEが 0.01 未満 | slow |
-| 6 | test\_phase06.py | 標準実装と出力一致、重みの行和が1、マスク位置の重みが0、全パラメータに勾配 |  |
-| 7 | test\_phase07.py | Block を重ねてもShape不変、sinusoidal の t=0 行が sin=0・cos=1 |  |
-| 8 | test\_phase08.py | patchify の Shape (B, 49, 16)、ViT出力 (B, 10) |  |
-| 9〜10 | test\_phase09\_10.py | ᾱ\_t の単調減少、q\_sample の平均と分散、理想モデルで逆過程が x₀ に戻る |  |
-| 11 | test\_phase11.py | U-Net の入出力Shape一致、t が違えば出力が変わる |  |
-| 12 | test\_phase12.py | 生成画像の FID が目安以下（共通基盤B） | slow, gpu |
-| 13〜14 | test\_phase13\_14.py | patchify↔unpatchify の完全一致、初期状態で DiT Block が恒等写像、DiT出力がゼロ |  |
-| 15 | test\_phase15.py | 再パラメータ化の平均・分散、μ=0・logσ²=0 で KL=0 |  |
-| 16 | test\_phase16.py | スケーリング後の潜在の標準偏差が 0.8〜1.2 | slow |
-| 17 | test\_phase17.py | w=0 で条件なし予測、w=1 で条件付き予測と一致、DDIM が決定論的で理想モデルなら x₀ に戻る |  |
-| 18 | test\_phase18.py | cosine の ᾱ\_t が単調減少、v から x₀ を正しく復元できる |  |
-| 19 | test\_phase19.py | 補間の両端が x₀ とノイズに一致、理想速度でEulerサンプラーが x₀ に戻る |  |
-| 20 | test\_phase20.py | Cross-Attention の出力Shape、テキストを変えると出力が変わる、バッチ間で混ざらない |  |
-| 21 | test\_phase21.py | LoRA 適用直後は元の層と出力一致、学習可能パラメータ数 = r × (入力 + 出力) |  |
+| Phase | テストファイル | 対象（`src/`） | 主な確認内容 | 印 |
+| --- | --- | --- | --- | --- |
+| 0 | test\_env.py | — | CUDA版torch、GPU認識、GPU上の逆伝播（NVIDIA GPU が無いPCでは SKIP） | |
+| 1 | test\_phase01.py | basics.py | (N, D) → (B, C, H, W) → (B, H, W, C) の変形が `np.moveaxis` と一致、時系列の窓分割 |  |
+| 2 | test\_phase02.py | basics.py | y = x²、y = sin(x²) の `.grad` が手計算の式と一致 |  |
+| 3 | test\_phase03.py | mlp.py | make\_moons で学習後のテスト精度 0.95 以上 |  |
+| 4 | test\_phase04.py | cnn.py | 出力 Shape (B, 10)・(B, 3)、保存済みCNN（`checkpoints/phase04_cnn.pt`）のMNISTテスト精度 0.95 以上 | slow |
+| 5 | test\_phase05.py | lstm.py | 出力 Shape、`batch_first=True`、保存済みLSTM（`checkpoints/phase05_lstm.pt`）の予測MSEが 0.01 未満 | slow |
+| 6 | test\_phase06.py | attention.py | 標準実装と出力一致、重みの行和が1、マスク位置の重みが0、全パラメータに勾配、層の名前（q\_proj など） |  |
+| 7 | test\_phase07.py | transformer.py | Block を重ねてもShape不変、sinusoidal の t=0 行が sin=0・cos=1、Pre-LN |  |
+| 8 | test\_phase08.py | patch.py, vit.py | patchify の Shape (B, 49, 16)、ViT出力 (B, 10)、1D ViT出力 (B, 3) |  |
+| 9〜10 | test\_phase09\_10.py | diffusion.py | ᾱ\_t の単調減少、q\_sample の平均と分散、理想モデルで逆過程が x₀ に戻る |  |
+| 11 | test\_phase11.py | unet.py | U-Net の入出力Shape一致、パラメータ数、t が違えば出力が変わる、1D U-Net |  |
+| 12 | test\_phase12.py | — | `save_metric("phase12_fid", fid)` で記録した FID が 20 以下（共通基盤B） | slow |
+| 13〜14 | test\_phase13\_14.py | patch.py, dit.py | patchify↔unpatchify の完全一致（1D 含む）、初期状態で DiT Block が恒等写像、DiT出力がゼロ |  |
+| 15 | test\_phase15.py | vae.py | 再パラメータ化の平均・分散、μ=0・logσ²=0 で KL=0、潜在の Shape |  |
+| 16 | test\_phase16.py | — | `checkpoints/phase16_latents.pt` のスケーリング後の潜在の標準偏差が 0.8〜1.2 | slow |
+| 17 | test\_phase17.py | diffusion.py, dit.py | w=0 で条件なし予測、w=1 で条件付き予測と一致、DDIM が決定論的で理想モデルなら x₀ に戻る |  |
+| 18 | test\_phase18.py | diffusion.py | cosine の ᾱ\_t が単調減少、v から x₀ と ε を正しく復元できる |  |
+| 19 | test\_phase19.py | flow.py | 補間の両端が x₀ とノイズに一致、理想速度でEulerサンプラーが x₀ に戻る |  |
+| 20 | test\_phase20.py | dit.py | Cross-Attention の出力Shape、テキストを変えると出力が変わる、バッチ間で混ざらない |  |
+| 21 | test\_phase21.py | lora.py | LoRA 適用直後は元の層と出力一致、学習可能パラメータ数 = r × (入力 + 出力)、merge 後も出力一致 |  |
+| 時系列 | test\_rppg\_data.py | rppg\_data.py | 同じシードで同じデータ、各クラス2,000本、正解脈波の心拍推定が ±3 bpm 以内 |  |
+| 時系列 | test\_dalia\_data.py | dalia\_data.py | 窓とラベルの数が一致、被験者の重複なし、座位で基準線の誤差が小さい（データ準備前は SKIP） |  |
 
 ### 共通設定（`tests/conftest.py`）
+
+用意済みの `conftest.py` は、次の内容に「全体実行では未実装を SKIP にする」設定を加えたものです。
 
 ```python
 import pytest, torch
@@ -876,15 +889,15 @@ def test_dit_output_is_zero_at_init():             # 最終層のゼロ初期化
     assert y.shape == x.shape and torch.all(y == 0)
 ```
 
-その他のPhaseのテストは、対応表の「主な確認内容」をそのまま `assert` に書き下せば作れます。テストを自分で書くこと自体が、仕様を理解する練習になります。
+その他のPhaseのテストも、対応表の「主な確認内容」をそのまま `assert` に書き下したものが `tests/` に用意されています。実装の前にテストを読み、何を満たせばよいかを把握してください。余裕があれば、自分でテストを1つ追加してみることも仕様を理解する良い練習になります。
 
 ## 共通基盤B：評価指標・計算資源・実験管理
 
 生成モデルの品質は FID（Fréchet Inception Distance、低いほど本物の画像に近い）で数値化し、学習時間とVRAMは毎回実測して記録します。数値で比べられれば、「設定を変えて良くなったのか」を感覚ではなく事実で判断できます。
 
-### 1. FID の計算（`scripts/eval_fid.py`）
+### 1. FID の計算（`src/fid.py`）
 
-`torchmetrics` の実装を使います。初回だけ Inception の重みを自動ダウンロードします。
+`torchmetrics` の実装を使います（`src/fid.py` に用意済み）。初回だけ Inception の重みを自動ダウンロードします。Phase 12 の前に `uv run python scripts/eval_fid.py` を実行すると、MNIST の訓練画像とテスト画像の FID（本物どうしなので小さい値）を測り、計算環境が動くことを確かめられます。
 
 ```python
 import torch
@@ -910,6 +923,7 @@ def compute_fid(real_loader, sample_fn, n=10_000, batch=250, device="cuda"):
 
 - FIDは **枚数で値が変わります**。比較は必ず同じ枚数（標準は10,000枚）で行います。試行錯誤中は2,000枚で速く測り、節目だけ10,000枚で測る運用が現実的です。
 - 生成は必ず EMA の重みで行います。
+- 測った値は `from src.utils import save_metric; save_metric("phase12_fid", fid)` のように記録します。`slow` 印のテスト（Phase 12）はこの値で合否を判定します。
 - 論文の値とは計算条件（枚数・実装・前処理）が違うため、直接比較しません。比べる相手は「自分の前回の値」です。
 
 ### 2. Phase別の評価方法と合格の目安
@@ -933,7 +947,7 @@ RTX 3060 12GB・bf16 混合精度での **概算** です。GPUにより2〜3倍
 
 | Phase | 推奨設定 | バッチ | 学習量 | VRAM目安 | 時間目安 |
 | --- | --- | --- | --- | --- | --- |
-| 12 U-Net × MNIST | 基本ch 64、倍率 (1, 2, 2)、各段 ResBlock×2 | 128 | 20エポック | 3GB前後 | 30分〜1時間 |
+| 12 U-Net × MNIST | 基本ch 64、倍率 (1, 2, 2, 2)、各段 ResBlock×2 | 128 | 20エポック | 3GB前後 | 30分〜1時間 |
 | 14 DiT × MNIST（動作確認） | D=256、深さ8、ヘッド4、パッチ4 | 128 | 2万ステップ | 3GB前後 | 30分前後 |
 | 14 DiT × CIFAR-10 | D=384、深さ12、ヘッド6、パッチ4（64トークン） | 128 | 10万ステップ | 6GB前後 | 3〜6時間 |
 | 15 畳み込みVAE | 32×32×3 → 8×8×4 | 128 | 30エポック | 3GB前後 | 30分〜1時間 |
@@ -986,9 +1000,9 @@ if step % 5000 == 0:
     writer.add_image("samples", make_grid(imgs, nrow=8), step)
 ```
 
-PowerShell で `uv run tensorboard --logdir runs` を実行し、ブラウザで http://localhost:6006 を開きます。
+長い学習は `scripts/train_template.py` をコピーして .py で実行します（`__main__` ガード・チェックポイントからの再開・TensorBoard への記録・bf16 混合精度を組み込み済み）。PowerShell で `uv run tensorboard --logdir runs` を実行し、ブラウザで http://localhost:6006 を開きます。
 
-チェックポイントの保存と再開（`src/utils.py` に追加）。一時ファイルに書いてから置き換えるので、保存中に止まっても前回分が壊れません。
+チェックポイントの保存と再開（`src/utils.py` に用意済み。`ema` と `opt` は省略可）。一時ファイルに書いてから置き換えるので、保存中に止まっても前回分が壊れません。
 
 ```python
 import os, torch
@@ -1092,11 +1106,12 @@ def build_rppg_v1(path="data/rppg/rppg_v1.pt", n_per_class=2000, seed=0):
 
 - 先頭の `n_test`（1,200本）がテスト、残り4,800本が訓練です。統計量は訓練データだけで計算しています。
 - モデルには `(X - x_mean) / x_std`、`(Y - y_mean) / y_std` で標準化した値を入れ、評価の前に元の単位へ戻します。
-- `tests/test_rppg_data.py` で、(1) 同じシードなら完全に同じデータになる、(2) 各クラス2,000本、(3) 正解の脈波 `Y` に `estimate_hr`（下記）をかけると正解の心拍数と ±3 bpm 以内で一致する、を確認します。
+- `build_rppg_v1()` は保存済みのファイルがあれば作り直しません。`load_rppg_v1()` で読み込み、`split()` で訓練とテストに分け、`normalize_x()`・`normalize_y()`・`denormalize_y()` で標準化と復元を行います（いずれも `src/rppg_data.py` に用意済み）。
+- `tests/test_rppg_data.py` で、(1) 同じシードなら完全に同じデータになる、(2) 各クラス2,000本、(3) 正解の脈波 `Y` に `estimate_hr`（下記）をかけると正解の心拍数と ±3 bpm 以内で一致する（95%以上の信号で）、を確認します。
 
 ### 共通評価関数（`src/rppg_eval.py`）
 
-復元・生成系のPhaseはすべて、次の同じ関数で評価します。
+復元・生成系のPhaseはすべて、次の同じ関数で評価します（用意済み）。`src/rppg_eval.py` には、このほか基準線の `bandpass`、3指標をまとめて計算する `restoration_metrics`、識別スコアの `discriminative_score`、山の高さの比の `peak_height_ratio` も入っています。
 
 ```python
 import numpy as np
@@ -1260,17 +1275,17 @@ Phaseを終えるたびに1行追加します。同じデータ・同じ評価�
 
 - **ゴール**：多次元配列の形を自由に変えられる。
 - **学ぶこと**：`ndarray` の `shape` / `ndim`、スライス、`reshape`、`transpose`、軸を指定した `sum` / `mean`、ブロードキャスト。
-- **成果物**：`phase01_numpy.ipynb`
+- **成果物**：`phase01_numpy.ipynb`、`src/basics.py`（`flat_to_image`・`to_channels_last`・`window_1d`）
 - **クリア条件**：(N, D) = (64, 784) の配列を (B, C, H, W) = (64, 1, 28, 28) に変形し、さらに (B, H, W, C) へ軸を入れ替えられる。
 - **つまずきポイント**：`reshape` はデータの並び順を変えず、`transpose` は並び順を変えます。両者の違いを、小さな配列を `print` して目で確認してください。
 
 > **やること**
 >
-> 1. `notebooks/phase01_numpy.ipynb` を作り、カーネルに `.venv` を選ぶ。
+> 1. `notebooks/phase01_numpy.ipynb` を開き、カーネルに `.venv` を選んで、先頭の共通セットアップのセルを実行する。
 > 2. `np.arange(24).reshape(2, 3, 4)` を作り、`reshape` と `transpose` の結果を `print` して並び順の違いを確かめる。
 > 3. 下の「手計算」を紙で解き、コードで答え合わせする。
 > 4. (64, 784) → (64, 1, 28, 28) → (64, 28, 28, 1) の変形を書く。
-> 5. `tests/test_phase01.py` を写し、`uv run pytest tests/test_phase01.py -v` をすべて通す。
+> 5. `src/basics.py` を実装し、`uv run pytest tests/test_phase01.py -v` をすべて通す。
 > 6. 時系列課題に進む。
 
 > **手計算：要素はどこへ動くか**
@@ -1288,7 +1303,7 @@ Phaseを終えるたびに1行追加します。同じデータ・同じ評価�
 
 - **ゴール**：`backward()` が何を計算しているかを説明できる。
 - **学ぶこと**：`torch.tensor`、`requires_grad`、`.to(device)`、`backward()`、`.grad`、`torch.no_grad()`、`optimizer.zero_grad()` が必要な理由（勾配は累積される）。
-- **成果物**：`phase02_autograd.ipynb`
+- **成果物**：`phase02_autograd.ipynb`、`src/basics.py`（`grad_of_square`・`grad_of_sin_square`）
 - **クリア条件**：次の2問を手計算し、PyTorchの `.grad` と一致することを確認する。
   1. y = x²（x = 3 のとき dy/dx = 6）
   2. y = sin(x²)（連鎖律で dy/dx = 2x·cos(x²)）
@@ -1316,7 +1331,7 @@ Phaseを終えるたびに1行追加します。同じデータ・同じ評価�
 - **ゴール**：データ準備 → モデル → 損失 → 最適化の学習ループを自力で書ける。
 - **学ぶこと**：`nn.Module`、`nn.Linear`、活性化関数、`Dataset` / `DataLoader`、`CrossEntropyLoss`、`train()` / `eval()` の切り替え。
 - **データ**：`sklearn.datasets.make_moons`（推奨）または Iris
-- **成果物**：`phase03_mlp.ipynb`
+- **成果物**：`phase03_mlp.ipynb`、`src/mlp.py`（`MLP`・`train_classifier`・`accuracy`）
 - **クリア条件**：エポックごとのTrain Loss曲線（右肩下がり）と、決定境界の図を描画できる。
 - **つまずきポイント**：`CrossEntropyLoss` には Softmax 前の値（logits）を渡します。モデル側で Softmax をかけると学習が遅くなります。
 
@@ -1336,7 +1351,7 @@ Phaseを終えるたびに1行追加します。同じデータ・同じ評価�
 - **ゴール**：4次元テンソル (B, C, H, W) と畳み込みの出力サイズを計算できる。
 - **学ぶこと**：`nn.Conv2d`、`nn.MaxPool2d`、`torchvision.datasets.MNIST`、`transforms.ToTensor()`、出力サイズの式。
 - **データ**：MNIST
-- **成果物**：`phase04_cnn_mnist.ipynb`
+- **成果物**：`phase04_cnn_mnist.ipynb`、`src/cnn.py`（`MNISTCNN`・`RPPGClassifier1d`）
 - **クリア条件**：自作CNNでテスト精度95%以上（2層CNNなら98%前後が出るのが普通）。
 - **つまずきポイント**：畳み込み後の全結合層の入力サイズを間違えやすい。次の式で計算するか、ダミー入力を通して `print(x.shape)` で確認します。
 
@@ -1368,7 +1383,7 @@ H_{out} = \left\lfloor \frac{H_{in} + 2P - K}{S} \right\rfloor + 1
 - **ゴール**：3次元テンソル (B, L, D) と、隠れ状態による時系列情報の保持を理解する。
 - **学ぶこと**：`nn.RNN` と `nn.LSTM`（`batch_first=True`）、勾配消失・爆発、LSTMのゲート機構。
 - **データ**：サイン波などの合成波形（ノイズを少し加えると実践的）
-- **成果物**：`phase05_lstm_sine.ipynb`
+- **成果物**：`phase05_lstm_sine.ipynb`、`src/lstm.py`（`SineLSTM`）、`checkpoints/phase05_lstm.pt`
 - **クリア条件**：過去50ステップの波形から未来のサイン波を予測し、予測と正解を重ねたグラフで位相・振幅がほぼ一致する。
 - **つまずきポイント**：`nn.LSTM` の既定は (L, B, D) の順です。必ず `batch_first=True` を指定します。勾配爆発対策として、`loss.backward()` と `optimizer.step()` の間に `torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)` を入れます。
 
@@ -1425,7 +1440,7 @@ h_t &= o_t \odot \tanh(c_t)
 > **やること**
 >
 > 1. 下の「手計算」で、√d\_k で割らないと何が起きるかを先に確かめる。
-> 2. `src/attention.py` に雛形を作り、`tests/test_phase06.py` を写してすべて FAILED になることを確認する。
+> 2. `src/attention.py` の雛形と `tests/test_phase06.py` を読み、テストがすべて FAILED になることを確認する。
 > 3. `scaled_dot_product_attention` を実装し、標準実装との一致テストを通す。
 > 4. ヘッド分割（`view` → `transpose`）の各段の Shape をコメントに書きながら `MultiHeadAttention` を実装し、全テストを通す。
 > 5. ダミー入力の Attention Map をヒートマップで描く。
@@ -1460,7 +1475,7 @@ Multi-Head Attention のテンソル変形の流れ：
 
 - **ゴール**：Attention を組み込んだ Transformer Block を完成させる。
 - **学ぶこと**：LayerNorm、FFN（Linear → GELU → Linear、中間次元は4倍）、残差接続（Skip Connection）、Sinusoidal Positional Encoding。
-- **成果物**：`src/transformer.py`（`TransformerBlock`、`sinusoidal_embedding` 関数）
+- **成果物**：`src/transformer.py`（`TransformerBlock`、`sinusoidal_embedding` 関数）、`phase07_transformer.ipynb`
 - **クリア条件**：Block を6段重ねても入出力Shapeが一致し、位置エンコーディングの行列をヒートマップで描くと縞模様が確認できる。
 - **つまずきポイント**：原論文は Post-LN（残差の後に正規化）ですが、ViT・DiTは学習が安定する **Pre-LN**（`x = x + attn(norm(x))`）を使います。このロードマップでは Pre-LN で統一してください。
 
@@ -1480,14 +1495,14 @@ PE_{(pos, 2i)} = \sin\left(\frac{pos}{10000^{2i/D}}\right), \quad PE_{(pos, 2i+1
 
 - **関連論文**：Attention Is All You Need（Vaswani et al., 2017）
 
-> **時系列課題（rppg\_v1）**：Phase 5 と同じ復元課題を Transformer で解く。観測信号を長さ16の窓（16トークン）に分け、TransformerBlock を重ねて、各トークンからその窓のきれいな脈数16点を出力する。LSTM と、パラメータ数を揃えて比べる。位置エンコーディングを外すと性能がどう落ちるかも試す。記録：心拍MAE・波形相関・SNR（LSTM との比較、位置エンコーディングあり・なし）。
+> **時系列課題（rppg\_v1）**：Phase 5 と同じ復元課題を Transformer で解く。観測信号を長さ16の窓（16トークン）に分け、TransformerBlock を重ねて、各トークンからその窓のきれいな脈波16点を出力する。LSTM と、パラメータ数を揃えて比べる。位置エンコーディングを外すと性能がどう落ちるかも試す。記録：心拍MAE・波形相関・SNR（LSTM との比較、位置エンコーディングあり・なし）。
 
 ### Phase 8：ミニ ViT による画像の系列化（目安 4〜5日）
 
 - **ゴール**：画像を (B, C, H, W) → (B, N, D) の系列に変換し、Transformerで分類する。
 - **学ぶこと**：Patchify（パッチ分割）、パッチ埋め込み（`nn.Conv2d(C, D, kernel_size=p, stride=p)` で実装すると簡単）、CLSトークン、学習可能な位置埋め込み。
 - **データ**：MNIST（パッチサイズ 4×4 → 28/4 = 7 なので N = 49 パッチ）
-- **成果物**：`src/patch.py`（`patchify`）、`phase08_vit_mnist.ipynb`
+- **成果物**：`src/patch.py`（`patchify`）、`src/vit.py`（`ViT`・`ViT1d`）、`phase08_vit_mnist.ipynb`
 - **クリア条件**：自作ViTで学習が回り、テスト精度95%以上（CNNより収束が遅いのは正常）。
 - **つまずきポイント**：ViTは小さなデータで過学習しやすく、CNNより精度が出にくい性質があります。精度が伸びなくても Phase 4 と比べて落ち込まず、「帰納バイアスの差」として理解すれば十分です。
 - **関連論文**：An Image is Worth 16x16 Words（Dosovitskiy et al., 2020）
@@ -1519,13 +1534,13 @@ PE_{(pos, 2i)} = \sin\left(\frac{pos}{10000^{2i/D}}\right), \quad PE_{(pos, 2i+1
 - **ゴール**：任意のステップ t のノイズ付きデータを1回の計算で作れる。※学習はまだ行わない。
 - **学ぶこと**：β\_t（線形スケジュール：1e-4 → 0.02、T = 1000）、α\_t = 1 − β\_t、ᾱ\_t = α\_1 α\_2 … α\_t（`torch.cumprod`）、一括ノイズ付加関数 `q_sample`。
 - **データ**：Swiss Roll（`sklearn.datasets.make_swiss_roll` の第0列と第2列を使い、10で割って値域を約 \[−1, 1\] に揃える）
-- **成果物**：`src/diffusion.py`（スケジュールと `q_sample`）、`phase09_forward.ipynb`
+- **成果物**：`src/diffusion.py`（`make_linear_schedule`・`extract`・`q_sample`）、`phase09_forward.ipynb`
 - **クリア条件**：t = 0, 100, 250, 500, 999 の点群を横に並べて描画し、渦巻きが徐々にガウスノイズの円に崩れていく様子が確認できる。
 - **つまずきポイント**：ᾱ\_t は形が (T,) なので、バッチ (B, …) に掛けるときは `ab[t].view(-1, 1, 1, 1)` のように次元を足してブロードキャストさせます。この処理を `extract` 関数として1つ作っておくと後の章で楽になります。
 
 > **やること**
 >
-> 1. `src/diffusion.py` に `make_linear_schedule` と、系数をバッチの形に合わせる `extract` を実装する。
+> 1. `src/diffusion.py` に `make_linear_schedule` と、係数をバッチの形に合わせる `extract` を実装する。
 > 2. `q_sample` を実装し、`tests/test_phase09_10.py` の `test_schedule` と `test_q_sample_statistics` を通す。
 > 3. 下の「手計算」で、信号とノイズが同じ大きさになる t を見積もる。
 > 4. Swiss Roll を t = 0, 100, 250, 500, 999 で並べて描く。
@@ -1554,13 +1569,13 @@ x_t = \sqrt{\bar{\alpha}_t}\, x_0 + \sqrt{1 - \bar{\alpha}_t}\, \epsilon,\ \ \ep
 
 - **ゴール**：ノイズ予測モデル ε\_θ(x\_t, t) を学習し、純粋なノイズから Swiss Roll を生成する。
 - **学ぶこと**：時間 t の埋め込み（Phase 7の sinusoidal 関数を流用）、MLPによるノイズ予測、MSE損失、サンプリングループ。
-- **成果物**：`src/diffusion.py` に `p_sample_loop` を追加、`phase10_ddpm_2d.ipynb`、`outputs/swissroll.gif`
+- **成果物**：`src/diffusion.py` に `diffusion_loss`・`p_sample_loop` を追加、`phase10_ddpm_2d.ipynb`、`outputs/swissroll.gif`
 - **クリア条件**：ランダムノイズから Swiss Roll が復元される過程を GIF（`imageio`）で出力できる。
 - **つまずきポイント**：(1) 最終ステップ（t = 0 への遷移）ではノイズ z を足さない。(2) t のインデックスは 0〜T−1 で統一する。(3) Lossが0.3〜0.5付近で横ばいになるのは正常で、生成結果の見た目で判断します。
 
 > **やること**
 >
-> 1. 共通基盤Aの「理想モデル（oracle）」テストを先に写し、`p_sample_loop` を実装して通す（学習なしで式の正しさを確かめる）。
+> 1. 共通基盤Aの「理想モデル（oracle）」テストを読み、`p_sample_loop` を実装して通す（学習なしで式の正しさを確かめる）。
 > 2. 時間 t の埋め込み（Phase 7 の sinusoidal）を使う MLP のノイズ予測モデルを書く。
 > 3. 学習ループの骨格（下のコード）を使って Swiss Roll で学習する。
 > 4. ノイズから Swiss Roll が復元される過程を `outputs/swissroll.gif` に保存する。
@@ -1611,7 +1626,7 @@ for x0 in loader:
   - エンコーダ（解像度を半分にしながらチャンネルを増やす）→ ボトルネック → デコーダ（解像度を戻す）と、同じ解像度どうしを結ぶSkip Connection（`torch.cat` でチャンネル方向に連結）
   - ResBlock：GroupNorm → SiLU → Conv2d を2回、入力を足し戻す
   - 時間注入：t → sinusoidal埋め込み → MLP → 各ResBlockで `nn.Linear` によりチャンネル数に射影し、(B, C, 1, 1) に変形して特徴マップに足す
-- **成果物**：`src/unet.py`（`UNet` クラス）
+- **成果物**：`src/unet.py`（`UNet`・`UNet1d` クラス）、`phase11_unet.ipynb`
 - **クリア条件**：入力 x = (8, 1, 32, 32)、t = (8,) で出力が (8, 1, 32, 32) になる。パラメータ数を `sum(p.numel() for p in model.parameters())` で表示し、数百万程度に収まっている。
 - **つまずきポイント**：MNISTの28×28は3回半分にすると割り切れません。`transforms.Pad(2)` で **32×32 にパディング** すると、32 → 16 → 8 → 4 ときれいに縮小できます。
 
@@ -1643,7 +1658,7 @@ for x0 in loader:
 > 2. 学習の前に共通基盤Bの `measure` で1ステップの時間とVRAMを測り、学習時間を見積もる。
 > 3. AdamW（lr = 1e-4）と EMA で学習し、数エポックごとに `save_ckpt` で保存する。
 > 4. EMA の重みで64枚を生成し、`outputs/mnist_samples.png` に保存する。
-> 5. 10,000枚で FID を測り、`experiments.md` に記録する。
+> 5. 10,000枚で FID を測り、`save_metric("phase12_fid", fid)` と `experiments.md` に記録して、`uv run pytest tests/test_phase12.py -v` を通す。
 > 6. 時系列課題に進む。
 
 EMAの最小実装：
@@ -1678,7 +1693,7 @@ def update_ema(ema, model, decay=0.999):
 
 > **やること**
 >
-> 1. `uv add einops` は第0章で済んでいることを確認し、`patchify` を `rearrange` で書き直す。
+> 1. `einops` は導入済み。`patchify` を `rearrange` で書き直す。
 > 2. `unpatchify` を実装し、往復の完全一致テストと「先頭パッチが左上」テストを通す。
 > 3. Patchify → TransformerBlock 数段 → 線形層 → Unpatchify をつなぎ、入力と同じ Shape が返ることを確かめる。
 > 4. 時系列課題に進む。
@@ -1698,7 +1713,7 @@ img = rearrange(patches, 'b (h w) (p1 p2 c) -> b c (h p1) (w p2)', h=H//p, p1=p,
 - **ゴール**：時間 t で LayerNorm を動的に調整する DiT Block を作り、画像を生成する。
 - **学ぶこと**：AdaLN-Zero。条件ベクトル c（t の埋め込み）から MLP で6つのベクトル（シフト β₁, β₂、スケール γ₁, γ₂、ゲート α₁, α₂）を生成し、各ブロックの正規化と残差を調整します。
 - **データ**：CIFAR-10（32×32×3、パッチサイズ4 → 64トークン）。GPU時間が限られる場合は先に MNIST で動作確認する。
-- **成果物**：`src/dit.py`（`DiTBlock`、`DiT` クラス）、`phase14_dit_cifar.ipynb`
+- **成果物**：`src/dit.py`（`modulate`・`DiTBlock`・`DiT`・時系列用の `DiT1d`）、`phase14_dit_cifar.ipynb`
 - **クリア条件**：CIFAR-10 で学習を回し、ノイズから「車・動物らしい形と色の塊」が生成される（条件なし生成）。くっきりした画像にならなくても、背景と物体が分かれていれば合格です。
 - **つまずきポイント**：
   1. 6つのベクトルを出す `nn.Linear` と、最終出力層の `nn.Linear` は **重みもバイアスもゼロで初期化** する。こうすると学習開始時は各ブロックが恒等写像になり、安定して学習が始まります。誤ると開始直後に値が発散します。
@@ -1747,7 +1762,7 @@ x &\leftarrow x + \alpha_2 \odot \mathrm{FFN}\big(\mathrm{modulate}(\mathrm{LN}(
 - **ゴール**：画像を潜在変数に圧縮・復元し、潜在空間の構造を可視化する。
 - **学ぶこと**：エンコーダが出力する μ と log σ²、再パラメータ化トリック、損失 = 再構成誤差 + KLダイバージェンス。
 - **データ**：MNIST
-- **成果物**：`src/vae.py`、`phase15_vae.ipynb`
+- **成果物**：`src/vae.py`（`reparameterize`・`kl_divergence`・`VAE`・`ConvVAE`・`ConvVAE1d`）、`phase15_vae.ipynb`
 - **クリア条件**：(1) 潜在次元2のVAEで、テスト画像の潜在変数を数字ラベルで色分けした散布図を描き、数字ごとにまとまりが見える。(2) 潜在空間の格子点をデコードした画像グリッドを描ける。
 - **つまずきポイント**：Phase 16 で使うVAEは、可視化用の「2次元ベクトル」ではなく、**空間構造を残した潜在**（例：32×32×3 → 8×8×4）が必要です。可視化用の小さなVAEとは別に、畳み込み型VAEをもう1つ作ります。畳み込み型ではKL項の重みを小さく（例：1e-3〜1e-4倍）しないと、復元画像がぼやけます。
 
@@ -1781,7 +1796,7 @@ L = \left\| x - \hat{x} \right\|^2 + \frac{1}{2} \sum_j \left( \mu_j^2 + \sigma_
 
 - **ゴール**：VAEの潜在空間上で Phase 14 の DiT を学習し、デコーダ経由で画像を出力する。
 - **学ぶこと**：エンコーダの凍結（`requires_grad_(False)`）、潜在のスケーリング、潜在の事前計算。
-- **データ**：CIFAR-10 または CelebA（64×64に縮小）
+- **データ**：CIFAR-10（推奨）または CelebA（64×64に縮小。torchvision の自動ダウンロードは Google Drive の制限で失敗しやすいため、使う場合は手動で取得する）
 - **成果物**：`phase16_latent_dit.ipynb`
 - **クリア条件**：同じエポック数で Phase 14（画素空間）より1エポックあたりの学習時間が短いことを数値で示し、デコーダ経由で生成画像を出力できる。
 - **つまずきポイント**：
@@ -1793,8 +1808,8 @@ L = \left\| x - \hat{x} \right\|^2 + \frac{1}{2} \sum_j \left( \mu_j^2 + \sigma_
 > **やること**
 >
 > 1. Phase 15 の畳み込み型 VAE のエンコーダを `requires_grad_(False)` で凍結する。
-> 2. 全学習データの潜在を1回だけ計算してファイルに保存し、標準偏差の逆数を換けて分散を約1にそろえる。
-> 3. `tests/test_phase16.py` で潜在の標準偏差が 0.8〜1.2 に入ることを確かめる。
+> 2. 全学習データの潜在を1回だけ計算してファイルに保存し、標準偏差の逆数を掛けて分散を約1にそろえる。
+> 3. `torch.save({"latents": z, "scale": scale}, "checkpoints/phase16_latents.pt")` で保存し、`tests/test_phase16.py` で潜在の標準偏差が 0.8〜1.2 に入ることを確かめる。
 > 4. 潜在上で DiT（パッチ2）を学習し、デコーダ経由で画像を生成する。
 > 5. 1エポックの時間と FID を Phase 14 と並べて記録する。
 > 6. 時系列課題に進む。
@@ -1807,7 +1822,7 @@ L = \left\| x - \hat{x} \right\|^2 + \frac{1}{2} \sum_j \left( \mu_j^2 + \sigma_
 - **学ぶこと**：
   - **CFG**：クラスラベル y の埋め込みを t の埋め込みに足して条件 c とする。学習時に約10%の確率でラベルを「空クラス」に置き換え、1つのモデルに条件あり・なし両方を学ばせる。推論時は両方の予測を次の式で組み合わせる。
   - **DDIM**：学習済みモデルはそのままで、サンプリングだけを決定論的（η = 0）に変え、1000ステップから間引いたステップ列（例：50ステップ）で生成する。
-- **成果物**：`src/diffusion.py` に `ddim_sample` と CFG を追加、`phase17_cfg_ddim.ipynb`
+- **成果物**：`src/diffusion.py` に `ddim_sample` と `cfg_combine` を追加、`src/dit.py` の `DiT` にクラス条件（`num_classes`）を追加、`phase17_cfg_ddim.ipynb`
 - **クリア条件**：(1) w = 0, 1, 3, 7 で同じクラスを生成して並べ、w が大きいほどクラスの特徴がはっきりする（大きすぎると色が飽和する）ことを確認する。(2) DDIM 20〜50ステップで画像生成が完了し、DDPM 1000ステップとの所要時間を比較できる。
 - **つまずきポイント**：w の定義は実装により2通りあります。下式（w = 1 で条件付き予測と一致）を採用し、混同しないようにします。DDIM のステップ列は `torch.linspace(T-1, 0, steps).long()` のように降順で作ります。
 
@@ -1863,7 +1878,7 @@ x_s = \sqrt{\bar{\alpha}_s}\, \hat{x}_0 + \sqrt{1 - \bar{\alpha}_s}\, \tilde{\ep
 
 - **ゴール**：ノイズスケジュールと予測対象を変えると、品質と少ステップ生成が改善することを数値で確かめる。
 - **学ぶこと**：線形スケジュールは小さな画像で早い段階から情報を壊しすぎる問題があり、cosine スケジュールはそれを緩やかにします。予測対象を ε から v に変えると、t の全域で学習が安定します。
-- **成果物**：`src/diffusion.py` に `make_cosine_schedule` と v の変換関数を追加、`phase18_cosine_v.ipynb`
+- **成果物**：`src/diffusion.py` に `make_cosine_schedule` と v の変換関数（`v_target`・`x0_from_v`・`eps_from_v`）を追加、`phase18_cosine_v.ipynb`
 - **クリア条件**：(1) 線形と cosine の ᾱ\_t を同じグラフに描き、同じ t の画像を並べて違いを示す。(2) Phase 17 と同じモデルを cosine + v-prediction で学習し、DDIM 20ステップ・50ステップの FID を Phase 17 と比較する。(3) `test_phase18.py` が通る。
 - **つまずきポイント**：cosine では t = T 付近で β が1に近づきすぎるため、β を 0.999 で頭打ちにします。v で学習したモデルを DDIM で使うときは、下の式で x̂₀ と ε に変換してから更新式に入れます。
 
@@ -1893,7 +1908,7 @@ v = \sqrt{\bar{\alpha}_t}\, \epsilon - \sqrt{1 - \bar{\alpha}_t}\, x_0, \qquad
 
 - **ゴール**：ノイズとデータを直線で結ぶ定式化で学習し、少ないステップで生成する。
 - **学ぶこと**：連続時間 t ∈ \[0, 1\] での直線補間、速度場 v\_θ の回帰、Euler 法による生成。DDPM の複雑な係数が不要になり、コードが大幅に短くなります。
-- **成果物**：`src/flow.py`（`flow_loss`、`euler_sample`）、`phase19_flow.ipynb`
+- **成果物**：`src/flow.py`（`interpolate`・`flow_loss`・`euler_sample`）、`phase19_flow.ipynb`
 - **クリア条件**：(1) まず Phase 10 の Swiss Roll で学習し、10ステップでも渦巻きが生成できる。(2) Phase 17 と同じモデルで画像を学習し、10・20・50ステップの FID を DDIM と同じ表で比較する。(3) `test_phase19.py` が通る。
 - **つまずきポイント**：t は連続値なので、時間埋め込みには `t * 1000` を渡すと Phase 7 の sinusoidal 関数をそのまま使えます。t を一様分布ではなく中央寄り（logit-normal 分布）でサンプリングすると、画像では品質が上がりやすくなります。生成は t = 1（ノイズ）から t = 0（データ）へ向かって進めます。
 
@@ -1951,16 +1966,16 @@ def euler_sample(model, shape, steps=20, device="cuda"):
 - **ゴール**：クラス番号ではなく文章で生成内容を指示できる DiT を作る。
 - **学ぶこと**：事前学習済みテキストエンコーダ（CLIP）を凍結して文章を埋め込みの系列に変換し、DiT Block の Self-Attention と FFN の間に Cross-Attention（Query は画像トークン、Key と Value はテキストトークン）を挟みます。
 - **データ**：CIFAR-10 のクラス名から「a photo of a cat」「a blurry photo of a cat」「a close-up of a cat」のように複数の文型でキャプションを作る。
-- **準備**：`uv add transformers` を実行し、`openai/clip-vit-base-patch32` のテキストエンコーダを使う。全キャプションの埋め込みは最初に1回だけ計算してファイルに保存する。
-- **成果物**：`src/dit.py` に `CrossAttention` と条件付き Block を追加、`phase20_text_dit.ipynb`
+- **準備**：`transformers` は導入済み。`openai/clip-vit-base-patch32` のテキストエンコーダを使う（初回に約600MBを自動ダウンロード）。全キャプションの埋め込みは最初に1回だけ計算してファイルに保存する。
+- **成果物**：`src/dit.py` に `CrossAttention`・`TextDiTBlock`・`TextDiT` を追加、`phase20_text_dit.ipynb`
 - **クリア条件**：(1) 「a photo of a ship」などの文章で該当クラスの画像が生成され、クラス一致率を測定できる。(2) 学習時に使っていない文型（例：「a picture of a horse」）でも狙ったクラスが生成される。(3) `test_phase20.py` が通る。
 - **つまずきポイント**：CFG の「条件なし」は空文字列 `""` の埋め込みで表し、学習時に約10%の確率で置き換えます。Cross-Attention の出力層もゼロ初期化すると、学習初期を安定させられます。
 
 > **やること**
 >
-> 1. `uv add transformers` を実行し、CLIP のテキストエンコーダを読み込んで凍結する。
+> 1. CLIP のテキストエンコーダを読み込んで凍結する（`transformers` は導入済み）。
 > 2. CIFAR-10 のクラス名から複数の文型でキャプションを作り、全キャプションの埋め込みを1回だけ計算して保存する。
-> 3. `CrossAttention` を実装し、DiT Block の Self-Attention と FFN の間に挿む（出力層はゼロ初期化）。
+> 3. `CrossAttention` を実装し、DiT Block の Self-Attention と FFN の間に挟む（出力層はゼロ初期化）。
 > 4. `tests/test_phase20.py` を通してから学習する。
 > 5. 学習に使っていない文型でも狙ったクラスが生成されるかを確かめる。
 > 6. 時系列課題に進む。
@@ -1972,7 +1987,7 @@ x \leftarrow x + \mathrm{CrossAttn}(\mathrm{LN}(x), c)
 
 - **関連論文**：High-Resolution Image Synthesis with Latent Diffusion Models（Rombach et al., 2022、3.3節）、PixArt-α（Chen et al., 2023、DiT への Cross-Attention 導入）、Learning Transferable Visual Models From Natural Language Supervision / CLIP（Radford et al., 2021）
 
-> **時系列課題（PPG-DaLiA）**：実データの心拍数ラベルと活動ラベルから「driving, heart rate 85 bpm」のようなキャプションを作り、CLIP の文章埋め込みで条件付けて、訓練被験者の脈波＋加速度の窓を生成するモデルを学習する。比較として、心拍数の **数値そのもの** を sinusoidal 埋め込みにし、活動をクラス埋め込みにして AdaLN で注入するモデルも作る。生成した脈波に帯域フィルタ＋`estimate_hr` をかけ、指定した心拍数との誤差を測る。CLIP が数値の大小をうまく表せず、数値条件の方が精度が高くなることを確かめ、条件の表し方の重要性を考察する。さらに、訓練データに少ない「運転中で 140 bpm」のような組み合わせを指定し、どこまでもっもらしい脈波が出るかを試す。記録：指定心拍数との平均絶対誤差 \[bpm\]（文章条件・数値条件、よくある組み合わせ・まれな組み合わせ）。
+> **時系列課題（PPG-DaLiA）**：実データの心拍数ラベルと活動ラベルから「driving, heart rate 85 bpm」のようなキャプションを作り、CLIP の文章埋め込みで条件付けて、訓練被験者の脈波＋加速度の窓を生成するモデルを学習する。比較として、心拍数の **数値そのもの** を sinusoidal 埋め込みにし、活動をクラス埋め込みにして AdaLN で注入するモデルも作る。生成した脈波に帯域フィルタ＋`estimate_hr` をかけ、指定した心拍数との誤差を測る。CLIP が数値の大小をうまく表せず、数値条件の方が精度が高くなることを確かめ、条件の表し方の重要性を考察する。さらに、訓練データに少ない「運転中で 140 bpm」のような組み合わせを指定し、どこまでもっともらしい脈波が出るかを試す。記録：指定心拍数との平均絶対誤差 \[bpm\]（文章条件・数値条件、よくある組み合わせ・まれな組み合わせ）。
 
 ### Phase 21：LoRA による微調整（目安 3〜4日）
 

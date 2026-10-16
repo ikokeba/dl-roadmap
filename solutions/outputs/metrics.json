@@ -102,5 +102,22 @@
   "ts_p17_diff_w1_dalia_hr_mae": 12.243642168682195,
   "ts_p17_diff_w1_dalia_hr_mae_drive": 5.784034752140812,
   "ts_p17_diff_w2_dalia_hr_mae": 11.098428165590937,
-  "ts_p17_diff_w2_dalia_hr_mae_drive": 5.875419767089103
+  "ts_p17_diff_w2_dalia_hr_mae_drive": 5.875419767089103,
+  "phase18_fid10k_ddim20": 58.39255905151367,
+  "phase18_match_ddim20": 0.638700008392334,
+  "phase18_fid10k_ddim50": 58.592933654785156,
+  "phase18_match_ddim50": 0.6528000235557556,
+  "phase18_fid2k_ddim5": 89.48941040039062,
+  "phase18_fid2k_ddim10": 79.96399688720703,
+  "ts_p18_unreadable_t_cosine": 840.0,
+  "ts_p18_cosv_ddim10_hr_mae": 0.36912643909454346,
+  "ts_p18_cosv_ddim10_snr_db": 4.386354008739783,
+  "ts_p18_cosv_ddim10_corr": 0.9995213439028116,
+  "ts_p18_cosv_ddim20_hr_mae": 0.36886274814605713,
+  "ts_p18_cosv_ddim20_snr_db": 4.38559449064707,
+  "ts_p18_cosv_ddim20_corr": 0.9994466907588462,
+  "ts_p18_cosv_ddim10_dalia_hr_mae": 10.918016873782957,
+  "ts_p18_cosv_ddim10_dalia_hr_mae_drive": 5.314912953640675,
+  "ts_p18_cosv_ddim20_dalia_hr_mae": 10.93935181306933,
+  "ts_p18_cosv_ddim20_dalia_hr_mae_drive": 5.275760433726278
 }

@@ -43,11 +43,17 @@ def waveform_corr(pred, clean):
     return float(np.mean([np.corrcoef(a, b)[0, 1] for a, b in zip(pred, clean)]))
 
 
-def psd_distance(real, fake):
-    """生成用：平均対数パワースペクトルの差（小さいほど良い）"""
-    _, a = welch(real, fs=FS, nperseg=128, axis=-1)
+def psd_distance(real, fake, band=None):
+    """生成用：平均対数パワースペクトルの差（小さいほど良い）
+
+    band=(下限, 上限) [Hz] を渡すと、その帯域だけで比べる。実データ PPG-DaLiA では band=(0.5, 4.0) を使うこと。
+    PPG-DaLiA は 64 → 32 Hz の間引き（decimate）で約 10 Hz 以上がほぼ 0 になっているため、
+    全帯域で比べると生成側のわずかな高周波の雑音で距離が非常に大きくなる（脈波の形と関係なく 5〜8 になる）。
+    """
+    f, a = welch(real, fs=FS, nperseg=128, axis=-1)
     _, b = welch(fake, fs=FS, nperseg=128, axis=-1)
-    return float(np.sqrt(((np.log(a.mean(0) + 1e-12) - np.log(b.mean(0) + 1e-12)) ** 2).mean()))
+    m = np.ones_like(f, dtype=bool) if band is None else (f >= band[0]) & (f <= band[1])
+    return float(np.sqrt(((np.log(a.mean(0)[m] + 1e-12) - np.log(b.mean(0)[m] + 1e-12)) ** 2).mean()))
 
 
 # ---------------------------------------------------------------- 基準線：帯域通過フィルタ

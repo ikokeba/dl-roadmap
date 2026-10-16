@@ -153,5 +153,13 @@
   "ts_p20_num_mae_rare": 65.13333333333334,
   "ts_p20_text_mae_common": 11.5628125,
   "ts_p20_text_mae_rare": 38.146875,
-  "phase21_trainable_ratio": 0.004519559009522165
+  "phase21_trainable_ratio": 0.004519559009522165,
+  "ts_p21_lora_psd": 0.22780102491378784,
+  "ts_p21_lora_disc": 0.46166664361953735,
+  "ts_p21_full_psd": 0.21799945831298828,
+  "ts_p21_full_disc": 0.29500001668930054,
+  "ts_p21_scratch_psd": 0.3890552818775177,
+  "ts_p21_scratch_disc": 0.31833332777023315,
+  "ts_p21_hrnet_real2": 9.199702580769857,
+  "ts_p21_hrnet_real2_aug": 8.646183967590332
 }

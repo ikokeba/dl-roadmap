@@ -28,5 +28,11 @@
   "ts_p09_unreadable_t_linear": 530.0,
   "ts_p10_mlp_psd": 2.745694875717163,
   "ts_p10_mlp_disc": 0.5,
-  "ts_p10_mlp_ratio": 0.7631696196675184
+  "ts_p10_mlp_ratio": 0.7631696196675184,
+  "phase12_fid": 2.721508741378784,
+  "ts_p12_unet1d_train_min": 25.73699368238449,
+  "ts_p12_unet1d_params": 920961.0,
+  "ts_p12_unet1d_psd": 0.08028287440538406,
+  "ts_p12_unet1d_disc": 0.004166662693023682,
+  "ts_p12_unet1d_ratio": 0.4633652390809137
 }

@@ -97,6 +97,25 @@ def measure(step_fn, n: int = 50) -> tuple[float, float]:
     return sec, gb
 
 
+# ---------------------------------------------------------------- 図の日本語表示
+def setup_matplotlib_japanese() -> str | None:
+    """matplotlib のグラフで日本語が文字化け（□）しないよう、使える日本語フォントを設定する。
+
+    Windows の Yu Gothic / Meiryo、Mac の Hiragino、Linux の Noto Sans CJK の順に探す。
+    設定したフォント名を返す（見つからなければ None）。
+    """
+    import matplotlib.pyplot as plt
+    from matplotlib import font_manager
+
+    available = {f.name for f in font_manager.fontManager.ttflist}
+    for name in ("Yu Gothic", "Meiryo", "MS Gothic", "Hiragino Sans", "Noto Sans CJK JP", "IPAexGothic"):
+        if name in available:
+            plt.rcParams["font.family"] = name
+            plt.rcParams["axes.unicode_minus"] = False   # マイナス記号の文字化けを防ぐ
+            return name
+    return None
+
+
 # ---------------------------------------------------------------- 評価値の記録
 def save_metric(name: str, value: float) -> None:
     """評価値を outputs/metrics.json に保存する（slow テストがここを読んで合否を判定する）。

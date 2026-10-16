@@ -10,10 +10,17 @@
      これにより、全体実行では「過去の Phase を壊していないか」だけを確認できる。
 """
 
+import os
+import sys
 from pathlib import Path
 
 import pytest
 import torch
+
+# 環境変数 DL_ROADMAP_SOLUTIONS=1 のときは、解答（solutions/src）に対してテストを実行する
+#   PowerShell: $env:DL_ROADMAP_SOLUTIONS = "1"; uv run pytest; Remove-Item Env:DL_ROADMAP_SOLUTIONS
+if os.environ.get("DL_ROADMAP_SOLUTIONS") == "1":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "solutions"))
 
 
 @pytest.fixture(autouse=True)

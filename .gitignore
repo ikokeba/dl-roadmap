@@ -20,3 +20,9 @@ outputs/*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# 解答（solutions/）の学習成果物。評価値（metrics.json）だけは記録として残す
+solutions/checkpoints/
+solutions/runs/
+solutions/outputs/*
+!solutions/outputs/metrics.json

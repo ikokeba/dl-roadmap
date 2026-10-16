@@ -1,0 +1,22 @@
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# データ・学習成果物（中身は各自の環境で生成する。フォルダだけ .gitkeep で残す）
+data/*
+!data/.gitkeep
+runs/*
+!runs/.gitkeep
+checkpoints/*
+!checkpoints/.gitkeep
+outputs/*
+!outputs/.gitkeep
+
+# OS・エディタ
+.DS_Store
+Thumbs.db
+desktop.ini

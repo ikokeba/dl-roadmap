@@ -1,0 +1,6 @@
+# 改行コードを LF に統一する（Windows でも差分が崩れないようにする）
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.gif binary
+*.pt binary

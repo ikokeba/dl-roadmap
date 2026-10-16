@@ -922,6 +922,7 @@ def compute_fid(real_loader, sample_fn, n=10_000, batch=250, device="cuda"):
 ```
 
 - FIDは **枚数で値が変わります**。比較は必ず同じ枚数（標準は10,000枚）で行います。試行錯誤中は2,000枚で速く測り、節目だけ10,000枚で測る運用が現実的です。
+- DDPM の 1,000 ステップで 10,000 枚を生成すると、RTX 4060 Laptop（8GB）で bf16 を使っても約1.5時間かかります（MNIST の U-Net の場合。DiT ではさらに長い）。生成は `torch.autocast` で囲み、夜間などにまとめて実行します。Phase 17 の DDIM（50ステップ）以降は同じ枚数を数分で生成できます。
 - 生成は必ず EMA の重みで行います。
 - 測った値は `from src.utils import save_metric; save_metric("phase12_fid", fid)` のように記録します。`slow` 印のテスト（Phase 12）はこの値で合否を判定します。
 - 論文の値とは計算条件（枚数・実装・前処理）が違うため、直接比較しません。比べる相手は「自分の前回の値」です。

@@ -52,5 +52,11 @@
   "phase15_recon_fid": 45.693321228027344,
   "phase15_recon_mse": 0.007445372059009969,
   "ts_p15_vae1d_corr": 0.9999389229273644,
-  "ts_p15_vae1d_ratio": 0.4662517710781382
+  "ts_p15_vae1d_ratio": 0.4662517710781382,
+  "phase16_train_hours": 2.5323673170804977,
+  "phase16_fid": 70.44918823242188,
+  "ts_p16_latent_dit1d_train_min": 12.917254996299743,
+  "ts_p16_latent_dit1d_psd": 0.1881626546382904,
+  "ts_p16_latent_dit1d_disc": 0.03125,
+  "ts_p16_latent_dit1d_ratio": 0.465528811362474
 }

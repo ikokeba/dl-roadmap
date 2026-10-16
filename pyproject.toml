@@ -1,0 +1,39 @@
+[project]
+name = "dl-roadmap"
+version = "0.1.0"
+description = "PyTorch の基礎から拡散モデル完全ロードマップ（U-Net → DiT → Flow Matching ／ 脈波の復元と生成）の学習用リポジトリ"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "torch>=2.7",
+  "torchvision>=0.22",
+  "numpy",
+  "scipy",                 # 脈波の評価（welch・butter・decimate）
+  "matplotlib",
+  "scikit-learn",
+  "tqdm",
+  "einops",
+  "imageio",
+  "tensorboard",
+  "torchmetrics[image]",   # FID 評価用（torch-fidelity も入る）
+  "transformers",          # Phase 20 の CLIP テキストエンコーダ
+]
+
+[dependency-groups]
+dev = ["pytest", "ipykernel", "ipywidgets"]
+
+# PyTorch だけを NVIDIA CUDA 版の配布元から取得する
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu128", marker = "sys_platform == 'win32'" }]
+torchvision = [{ index = "pytorch-cu128", marker = "sys_platform == 'win32'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["gpu: GPUが必要なテスト", "slow: 学習済みチェックポイントを使う性能テスト"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]

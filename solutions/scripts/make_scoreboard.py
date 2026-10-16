@@ -78,6 +78,13 @@ lines = [
     f"| 21 | 生成の識別スコア：LoRA / 全パラメータ / ゼロから | {g('ts_p21_lora_disc', '{:.3f}')} / {g('ts_p21_full_disc', '{:.3f}')} / {g('ts_p21_scratch_disc', '{:.3f}')} |",
     f"| 21 | 心拍推定器の MAE：実データ2名 / ＋生成 | {g('ts_p21_hrnet_real2')} / {g('ts_p21_hrnet_real2_aug')} |",
 ]
+finals = ["帯域通過フィルタ", "LSTM（合成のみ）", "LSTM（微調整）", "拡散（合成のみ）", "拡散（微調整）", "Flow（合成のみ）", "Flow（微調整）"]
+lines += ["", "## 最終課題：実データ PPG-DaLiA（テスト被験者 S13〜S15、活動の切り替え中を除く）", "",
+          "| 手法 | 心拍MAE 全体 [bpm] | 運転 [bpm] |", "| --- | --- | --- |"]
+lines += [f"| {n} | {g('final_mae_' + n)} | {g('final_mae_drive_' + n)} |" for n in finals]
+lines += ["", f"- 8通りの復元のばらつきと誤差の相関：r = {g('final_uncertainty_corr', '{:.3f}')}",
+          "- 心拍推定器の MAE（実データだけ → ＋生成データ）：" + " / ".join(
+              f"{n}名 {g(f'final_hrnet_real{n}')} → {g(f'final_hrnet_real{n}_aug')}" for n in (2, 5, 10))]
 (SOL / "rppg_scoreboard.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 exp = [
@@ -91,10 +98,10 @@ exp = [
     f"| 14 | DiT D384 L12 H6 p4・CIFAR-10・bs128・lr1e-4・EMA0.9999 | 100k | {g('phase14_train_hours')} 時間 | {g('phase14_fid')} | DDPM 1000 ステップ、10,000枚 |",
     f"| 15 | 畳み込み VAE 32×32×3 → 8×8×4、KL 1e-3 | 40エポック | — | {g('phase15_recon_fid')} | 再構成 FID（MSE {g('phase15_recon_mse', '{:.4f}')}） |",
     f"| 16 | Latent DiT D384 L12 p2・bs256 | 100k | {g('phase16_train_hours')} 時間 | {g('phase16_fid')} | DDPM 1000 ステップ |",
-    f"| 17 | ＋クラス条件・CFG w=1.5 | 100k | — | {g('phase17_fid10k_ddim20')} / {g('phase17_fid10k_ddim50')} / {g('phase17_fid10k_ddpm1000')} | DDIM 20 / DDIM 50 / DDPM 1000 |",
-    f"| 18 | cosine ＋ v-prediction・CFG w=1.5 | 100k | — | {g('phase18_fid10k_ddim20')} / {g('phase18_fid10k_ddim50')} | DDIM 20 / 50 |",
-    f"| 19 | Flow Matching（logit-normal）・CFG w=1.5 | 100k | — | {g('phase19_fid10k_euler10')} / {g('phase19_fid10k_euler20')} / {g('phase19_fid10k_euler50')} | Euler 10 / 20 / 50 |",
-    f"| 20 | テキスト条件（CLIP・Cross-Attention） | 100k | — | — | クラス一致率 学習した文型 {g('phase20_match_train', '{:.3f}')} / 未学習の文型 {g('phase20_match_heldout', '{:.3f}')} |",
+    f"| 17 | ＋クラス条件・CFG w=1.5 | 100k | {g('phase17_train_hours')} 時間 | {g('phase17_fid10k_ddim20')} / {g('phase17_fid10k_ddim50')} / {g('phase17_fid10k_ddpm1000')} | DDIM 20 / DDIM 50 / DDPM 1000 |",
+    f"| 18 | cosine ＋ v-prediction・CFG w=1.5 | 100k | {g('phase18_train_hours')} 時間 | {g('phase18_fid10k_ddim20')} / {g('phase18_fid10k_ddim50')} | DDIM 20 / 50 |",
+    f"| 19 | Flow Matching（logit-normal）・CFG w=1.5 | 100k | {g('phase19_train_hours')} 時間 | {g('phase19_fid10k_euler10')} / {g('phase19_fid10k_euler20')} / {g('phase19_fid10k_euler50')} | Euler 10 / 20 / 50 |",
+    f"| 20 | テキスト条件（CLIP・Cross-Attention） | 100k | {g('phase20_train_hours')} 時間 | — | クラス一致率 学習した文型 {g('phase20_match_train', '{:.3f}')} / 未学習の文型 {g('phase20_match_heldout', '{:.3f}')} |",
     f"| 21 | LoRA r=8（Q・V）・SVHN 1,000枚 | 5k | — | — | 学習可能パラメータ {g('phase21_trainable_ratio', '{:.2%}')} |",
     "",
     "### Phase 17：ガイダンスの強さ w（DDIM 50、2,000枚）",

@@ -147,6 +147,11 @@ uv run python scripts/train_phase14.py --resume    # チェックポイントか
 uv run tensorboard --logdir runs                    # 別の PowerShell で。http://localhost:6006 を開く
 ```
 
+### 答え合わせ
+
+模範解答と、実際に学習・評価まで実行した結果（図・数値）は [`solutions/`](solutions/README.md) にあります。
+**自分で解いてから** 開いてください。解答に対してテストを実行することもできます（[solutions/README.md](solutions/README.md)）。
+
 ## フォルダ構成
 
 ```text
@@ -181,6 +186,7 @@ dl-roadmap/
 ├── tests/                       # Phaseごとの自動テスト（conftest.py・test_env.py・test_phaseNN.py など）
 ├── scripts/                     # データ準備・FID の確認・長い学習の雛形
 ├── tools/                       # ロードマップ本文の管理用
+├── solutions/                   # 答え合わせ用：模範解答（src）と実行済みノートブック
 ├── experiments.md               # 実験記録（画像）
 ├── rppg_scoreboard.md           # スコアボード（時系列トラック）
 ├── data/                        # データセット（自動ダウンロード。Git 管理外）

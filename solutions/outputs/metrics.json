@@ -146,5 +146,12 @@
   "ts_p19_flow_euler5_dalia_hr_mae": 11.17461689599812,
   "ts_p19_flow_euler5_dalia_hr_mae_drive": 5.646557557031546,
   "ts_p19_flow_euler10_dalia_hr_mae": 11.158067755011048,
-  "ts_p19_flow_euler10_dalia_hr_mae_drive": 5.511662214971836
+  "ts_p19_flow_euler10_dalia_hr_mae_drive": 5.511662214971836,
+  "phase20_match_train": 0.6955000162124634,
+  "phase20_match_heldout": 0.6924999952316284,
+  "ts_p20_num_mae_common": 9.636145833333334,
+  "ts_p20_num_mae_rare": 65.13333333333334,
+  "ts_p20_text_mae_common": 11.5628125,
+  "ts_p20_text_mae_rare": 38.146875,
+  "phase21_trainable_ratio": 0.004519559009522165
 }

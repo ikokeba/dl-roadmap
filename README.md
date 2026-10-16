@@ -82,9 +82,9 @@ uv run pytest
 インタープリタは `.vscode/settings.json` で `.venv` を既定にしてあります。
 ターミナルでは仮想環境の有効化（`Activate.ps1`）は不要で、**すべて `uv run` を頭に付けて実行** します。
 
-### 6.（任意）データを先にダウンロードしておく
+### 6. データを先にダウンロードしておく（推奨）
 
-各ノートブックでも自動でダウンロードされますが、まとめて済ませておくと学習中に待ちません。
+各ノートブックでも自動でダウンロードされますが、**CIFAR-10 の配布元は回線によって非常に遅く（15〜30分かかることがあります）**、学習の途中で止まったように見えます。初期設定のうちにまとめて済ませておくのがおすすめです。
 
 ```powershell
 uv run python scripts/download_datasets.py          # MNIST・CIFAR-10・SVHN
@@ -92,7 +92,7 @@ uv run python scripts/download_datasets.py --all    # ＋ FID 用の Inception�
 uv run python scripts/prepare_rppg.py               # 合成データ rppg_v1（数秒）
 ```
 
-実データ PPG-DaLiA（約2.5GB）は Phase 17 の前に準備します（[データ](#データ)）。
+実データ PPG-DaLiA（約2.7GB）は Phase 17 の前に準備します（[データ](#データ)）。
 
 ## 学習の進め方
 
@@ -199,8 +199,10 @@ dl-roadmap/
 | rppg_v1（合成） | 1〜21 | `uv run python scripts/prepare_rppg.py`（Phase 1 のノートブックでも作れる） | — |
 | PPG-DaLiA（実データ） | 17〜21・最終課題 | `uv run python scripts/prepare_dalia.py` | CC BY 4.0 |
 
-PPG-DaLiA（Reiss et al., 2019、UCI Machine Learning Repository #495）は約2.5GB をダウンロードし、
-展開・窓分割して `data/dalia/dalia_v1.pt` を作ります（30分前後）。成果物や資料に使うときは、データセット名・作成者・ライセンスを明記してください。
+PPG-DaLiA（Reiss et al., 2019、UCI Machine Learning Repository #495）は約2.7GB をダウンロードし、
+被験者1人分ずつ展開・窓分割して `data/dalia/dalia_v1.pt`（約130MB）を作ります（ダウンロード後15〜20分）。
+全部を一度に展開すると約24GBになるため、スクリプトは1人分ずつ展開して消しながら進めます（作業中の空き容量は最大8GBほど）。
+完成後に `uv run python scripts/prepare_dalia.py --cleanup` を実行すると、残った `data.zip`（2.7GB）を消せます。成果物や資料に使うときは、データセット名・作成者・ライセンスを明記してください。
 
 ## GPU がない場合
 

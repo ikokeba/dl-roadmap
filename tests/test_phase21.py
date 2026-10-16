@@ -1,5 +1,6 @@
 """Phase 21：LoRA（src/lora.py）"""
 
+import pytest
 import torch
 import torch.nn as nn
 
@@ -46,3 +47,10 @@ def test_merge_keeps_output():
     merged = merge_lora(model)
     assert not any(isinstance(m, LoRALinear) for m in merged.modules())
     assert torch.allclose(merged(x), before, atol=1e-5)
+
+
+@pytest.mark.gpu
+def test_apply_lora_to_gpu_model():
+    # GPU に載せたモデルに後から適用しても動く（A・B を base と同じデバイスに作る）
+    model = apply_lora(TinyAttention().cuda(), r=4)
+    assert model(torch.randn(3, 32, device="cuda")).shape == (3, 32)

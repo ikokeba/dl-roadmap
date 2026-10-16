@@ -13,8 +13,10 @@ class LoRALinear(nn.Module):
     def __init__(self, base: nn.Linear, r: int = 8, alpha: float = 16):
         super().__init__()
         self.base = base.requires_grad_(False)                          # 元の重みは凍結
-        self.A = nn.Parameter(torch.randn(r, base.in_features) * 0.01)  # 小さな乱数
-        self.B = nn.Parameter(torch.zeros(base.out_features, r))        # ゼロ
+        # base と同じデバイス・型で作る（GPU に載せたモデルに後から適用しても動くように）
+        kw = {"device": base.weight.device, "dtype": base.weight.dtype}
+        self.A = nn.Parameter(torch.randn(r, base.in_features, **kw) * 0.01)  # 小さな乱数
+        self.B = nn.Parameter(torch.zeros(base.out_features, r, **kw))        # ゼロ
         self.scale = alpha / r
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:

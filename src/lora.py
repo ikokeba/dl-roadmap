@@ -15,6 +15,8 @@ class LoRALinear(nn.Module):
 
     属性の約束: self.base（元の nn.Linear、requires_grad=False）、self.A、self.B（nn.Parameter）、self.scale = alpha / r
     学習可能なパラメータ数は r × (in_features + out_features) になる。
+    注意: A と B は base と同じデバイスに作る（torch.randn(..., device=base.weight.device)）。
+          GPU に載せたモデルに apply_lora すると、CPU に作った A・B との計算でエラーになる。
     """
 
     def __init__(self, base: nn.Linear, r: int = 8, alpha: float = 16):

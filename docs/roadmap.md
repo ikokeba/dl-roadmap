@@ -1595,8 +1595,9 @@ class LoRALinear(nn.Module):
     def __init__(self, base: nn.Linear, r=8, alpha=16):
         super().__init__()
         self.base = base.requires_grad_(False)
-        self.A = nn.Parameter(torch.randn(r, base.in_features) * 0.01)
-        self.B = nn.Parameter(torch.zeros(base.out_features, r))
+        dev = base.weight.device   # GPU 上のモデルに後から適用しても動くよう、base と同じデバイスに作る
+        self.A = nn.Parameter(torch.randn(r, base.in_features, device=dev) * 0.01)
+        self.B = nn.Parameter(torch.zeros(base.out_features, r, device=dev))
         self.scale = alpha / r
 
     def forward(self, x):

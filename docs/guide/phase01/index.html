@@ -1,0 +1,1730 @@
+<title>NumPy 配列操作 入門（dl-roadmap Phase 1 解説テキスト）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: calm internal handbook. Sticky chapter index left, one reading column right.
+   Navy = image main track, burgundy = time-series track (rppg_v1 → PPG-DaLiA).
+   Callouts by role: やること (stepper), 確認 (pass criteria), 手計算 (worksheet), コラム (aside), 時系列課題 (track). */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --sunk:#eef1f5; --ink:#1b2430; --muted:#5d6878; --rule:#dde2e9;
+  --navy:#24466f; --navy-soft:rgba(36,70,111,.07); --navy-line:rgba(36,70,111,.28);
+  --wine:#8a2f3d; --wine-soft:rgba(138,47,61,.06); --wine-line:rgba(138,47,61,.30);
+  --ok:#2f6b4f; --ok-soft:rgba(47,107,79,.08);
+  --gold:#8a6a22; --gold-soft:rgba(138,106,34,.08);
+  --grid:rgba(36,70,111,.06); --grid-major:rgba(36,70,111,.12);
+  --tok-kw:#24466f; --tok-str:#2f6b4f; --tok-num:#9a5a1e; --tok-fn:#6a3e8a;
+  --f-sans:"Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --col:46rem;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161c; --surface:#192029; --sunk:#151b23; --ink:#e6eaf0; --muted:#9aa5b4; --rule:#2a3340;
+  --navy:#9dbbe6; --navy-soft:rgba(157,187,230,.09); --navy-line:rgba(157,187,230,.32);
+  --wine:#e59aa5; --wine-soft:rgba(229,154,165,.08); --wine-line:rgba(229,154,165,.32);
+  --ok:#8fcfae; --ok-soft:rgba(143,207,174,.09);
+  --gold:#d9bb75; --gold-soft:rgba(217,187,117,.09);
+  --grid:rgba(157,187,230,.05); --grid-major:rgba(157,187,230,.10);
+  --tok-kw:#9dbbe6; --tok-str:#8fcfae; --tok-num:#e5b07a; --tok-fn:#c7a8e6;
+  color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#12161c; --surface:#192029; --sunk:#151b23; --ink:#e6eaf0; --muted:#9aa5b4; --rule:#2a3340;
+  --navy:#9dbbe6; --navy-soft:rgba(157,187,230,.09); --navy-line:rgba(157,187,230,.32);
+  --wine:#e59aa5; --wine-soft:rgba(229,154,165,.08); --wine-line:rgba(229,154,165,.32);
+  --ok:#8fcfae; --ok-soft:rgba(143,207,174,.09);
+  --gold:#d9bb75; --gold-soft:rgba(217,187,117,.09);
+  --grid:rgba(157,187,230,.05); --grid-major:rgba(157,187,230,.10);
+  --tok-kw:#9dbbe6; --tok-str:#8fcfae; --tok-num:#e5b07a; --tok-fn:#c7a8e6;
+  color-scheme:dark;}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-sans);font-size:16px;line-height:1.9;letter-spacing:.02em;
+  padding-inline:20px;-webkit-font-smoothing:antialiased;overflow-x:hidden;font-feature-settings:"palt" 0}
+.ja{word-break:auto-phrase;line-break:strict}
+.ja.no-ap{word-break:keep-all;overflow-wrap:anywhere}
+pre,code,.math,table code{word-break:normal}
+a{color:var(--navy);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--navy);outline-offset:3px;border-radius:4px}
+code,kbd{font-family:var(--f-mono);font-size:.85em;letter-spacing:0}
+:not(pre)>code{background:var(--sunk);border:1px solid var(--rule);padding:.06em .36em;border-radius:5px;overflow-wrap:anywhere}
+h1,h2,h3,h4{text-wrap:balance;letter-spacing:.03em}
+
+.progress{position:fixed;left:0;right:0;top:0;padding-top:env(safe-area-inset-top,0px);z-index:50;pointer-events:none}
+.progress i{display:block;height:2px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--navy),var(--wine))}
+
+/* ---------- hero ---------- */
+.hero{max-width:1180px;margin:0 auto;padding-block:64px 44px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"title title" "text mon";gap:28px 48px;align-items:start}
+.hero-title{grid-area:title;display:grid;gap:14px;min-width:0}.hero-text{grid-area:text}.monitor{grid-area:mon}
+.hero-text{display:grid;gap:20px;min-width:0}
+.label{font-size:.74rem;letter-spacing:.18em;color:var(--muted);font-weight:500}
+.hero h1{margin:0;font-weight:700;line-height:1.35}
+.hero h1 .pre{display:block;font-size:clamp(.95rem,1.8vw,1.1rem);font-weight:500;color:var(--muted);margin-bottom:.4em;letter-spacing:.12em}
+.hero h1 .main{display:block;font-size:clamp(1.9rem,5vw,3.4rem);letter-spacing:.04em;overflow-wrap:anywhere}
+.hero h1 .arch{display:block;font-size:clamp(.95rem,1.7vw,1.1rem);font-weight:500;margin-top:.8em;color:var(--navy);letter-spacing:.06em}
+.hero h1 .arch span{color:var(--wine)}
+.hero .lead{margin:0;max-width:40rem;color:var(--ink)}
+.hero .reader{margin:.6rem 0 0;font-size:.85rem;color:var(--muted)}.hero .reader span{display:inline-block;margin-right:.6em;padding:0 .5em;border:1px solid var(--rule);border-radius:4px;font-size:.75rem}
+.meta{display:flex;flex-wrap:wrap;gap:12px 32px;margin:4px 0 0;padding:0;list-style:none}
+.meta li{display:flex;flex-direction:column;line-height:1.35;padding-left:14px;border-left:2px solid var(--rule)}
+.meta b{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.meta span{font-size:.76rem;color:var(--muted)}
+
+.monitor{margin:0;position:relative;border:1px solid var(--rule);border-radius:16px;background:var(--surface);overflow:hidden;box-shadow:0 1px 0 var(--rule),0 18px 40px -28px rgba(20,30,50,.35);min-width:0}
+.monitor canvas{display:block;width:100%;height:clamp(240px,26vw,320px)}
+.mon-legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 16px 10px;border-bottom:1px solid var(--rule);font-size:.74rem;color:var(--muted)}
+.mon-legend i{display:inline-block;width:18px;height:2px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.mon-bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 18px;padding:10px 16px;border-top:1px solid var(--rule);font-size:.74rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.mon-bar .live{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-weight:500}
+.mon-bar .live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--wine);animation:breathe 2.4s ease-in-out infinite}
+.mon-bar .num{font-family:var(--f-mono);letter-spacing:0}
+@keyframes breathe{50%{opacity:.25;transform:scale(.7)}}
+
+/* ---------- shell ---------- */
+.shell{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:252px minmax(0,1fr);gap:56px;padding-block:8px 120px}
+.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;max-height:calc(100vh - 40px);overflow:auto;padding-right:6px;font-size:.85rem;line-height:1.55;scrollbar-width:thin}
+.toc-head{display:flex;align-items:center;gap:12px;padding-bottom:14px;margin-bottom:10px;border-bottom:1px solid var(--rule)}
+.ring{width:44px;height:44px;flex:none}
+.ring circle{fill:none;stroke-width:4}
+.ring .bg{stroke:var(--rule)} .ring .fg{stroke:var(--wine);stroke-linecap:round;transition:stroke-dashoffset .8s cubic-bezier(.2,.7,.2,1)}
+.toc-head b{display:block;font-size:.95rem;font-variant-numeric:tabular-nums}
+.toc-head span{color:var(--muted);font-size:.72rem}
+.toc ol{list-style:none;margin:0;padding:0}
+.toc a{display:flex;gap:10px;color:var(--muted);text-decoration:none;padding:5px 8px;border-radius:7px;transition:background .2s,color .2s}
+.toc a:hover{color:var(--ink);background:var(--navy-soft)}
+.toc a .k{font-size:.68rem;min-width:3.4em;padding-top:.2em;letter-spacing:.06em;font-weight:500}
+.toc li.active>a{color:var(--ink);background:var(--navy-soft)}
+.toc li.track.active>a,.toc li.final.active>a{background:var(--wine-soft)}
+.toc .sub{margin:2px 0 8px 16px;border-left:1px solid var(--rule);padding-left:6px}
+.toc .sub a{padding:3px 8px;font-size:.79rem}
+.toc .sub a::before{content:"";width:7px;height:7px;flex:none;margin-top:.5em;border-radius:50%;border:1.5px solid var(--muted);transition:all .3s}
+.toc .sub a.done::before{background:var(--wine);border-color:var(--wine)}
+.toc-btn{display:none}
+/* 目次の位置（front matter の toc: right | left | off）と、畳んだときの細い帯 */
+.toc-fold{display:none}
+.toc-dots{display:none;list-style:none;margin:10px 0 0;padding:0}
+@media (min-width:1081px){
+  .shell[data-toc="right"]{grid-template-columns:minmax(0,1fr) 252px}
+  .shell[data-toc="right"]>.toc{order:2;padding-right:0;padding-left:6px}
+  .shell[data-toc="off"]{grid-template-columns:minmax(0,1fr)}
+  .shell[data-toc="off"]>.toc{display:none}
+  .shell.folded[data-toc="right"]{grid-template-columns:minmax(0,1fr) 40px;gap:28px}
+  .shell.folded[data-toc="left"]{grid-template-columns:40px minmax(0,1fr);gap:28px}
+  .toc-fold{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:0 0 10px;padding:6px 8px;font:inherit;font-size:.78rem;color:var(--muted);background:var(--surface);border:1px solid var(--rule);border-radius:8px;cursor:pointer}
+  .toc-fold:hover{color:var(--ink);border-color:var(--ink)}
+  .folded>.toc{overflow:visible;padding:0}
+  .folded>.toc .toc-head,.folded>.toc #toc-list{display:none}
+  .folded>.toc .toc-fold{writing-mode:vertical-rl;padding:10px 6px;letter-spacing:.2em}
+  .folded>.toc .toc-dots{display:grid;gap:4px;justify-items:center}
+  .toc-dots a{display:block;width:26px;height:22px;position:relative}
+  .toc-dots a::before{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;border:1.5px solid var(--muted);transition:all .25s}
+  .toc-dots li.active a::before{width:12px;height:12px;margin:-6px 0 0 -6px;background:var(--wine);border-color:var(--wine)}
+  .toc-dots a:hover::before{border-color:var(--ink)}
+  .toc-dots a .tip{position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:.76rem;padding:4px 9px;border-radius:7px;background:var(--ink);color:var(--bg);opacity:0;pointer-events:none;transition:opacity .15s;z-index:5}
+  .shell[data-toc="right"] .toc-dots a .tip{right:30px}.shell[data-toc="left"] .toc-dots a .tip{left:30px}
+  .toc-dots a:hover .tip,.toc-dots a:focus-visible .tip,.toc-dots li.active a .tip.now{opacity:1}
+}
+
+main{min-width:0}
+#content{max-width:var(--col)}
+.boot{color:var(--muted)}
+
+/* ---------- sections ---------- */
+.sec{padding-block:76px 8px}
+.sec+.sec{border-top:1px solid var(--rule)}
+.sec:first-child{padding-top:8px}
+.sec-head{margin-bottom:30px;display:grid;gap:6px}
+.sec-head .label{color:var(--navy)}
+.sec.track .sec-head .label,.sec.final .sec-head .label{color:var(--wine)}
+.sec-head .label b{font-weight:700;margin-right:.6em}
+.sec h2{margin:0;font-weight:700;font-size:clamp(1.5rem,2.8vw,1.95rem);line-height:1.45}
+.sec h2 small{display:block;font-size:.88rem;font-weight:500;color:var(--muted);margin-top:4px;letter-spacing:.04em}
+.sec-head .rule{height:2px;margin-top:14px;background:linear-gradient(90deg,var(--navy) 0 64px,var(--rule) 64px);transform-origin:0 50%;animation:grow 1.2s .15s cubic-bezier(.2,.7,.2,1) both}
+.sec.track .sec-head .rule,.sec.final .sec-head .rule{background:linear-gradient(90deg,var(--wine) 0 64px,var(--rule) 64px)}
+@keyframes grow{from{transform:scaleX(0)}}
+
+.sec h3{font-size:1.15rem;line-height:1.55;margin:2.4em 0 .7em}
+.sec h4{font-size:1rem;margin:1.8em 0 .5em}
+.sec p{margin:.9em 0}
+.sec ul,.sec ol{padding-left:1.4em}
+.sec li{margin:.3em 0}
+.sec li::marker{color:var(--muted)}
+
+/* tables */
+.table-wrap{overflow-x:auto;margin:1.4em 0;border:1px solid var(--rule);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.86rem;line-height:1.65;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--rule);min-width:6.5em}
+th{font-size:.74rem;letter-spacing:.06em;color:var(--muted);font-weight:700;background:var(--sunk);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:var(--navy-soft)}
+
+/* code */
+figure.code{margin:1.3em 0;border:1px solid var(--rule);border-radius:12px;background:var(--sunk);overflow:hidden}
+.code-bar{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 6px 14px;border-bottom:1px solid var(--rule);font-size:.7rem;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.copy{font:inherit;font-size:.72rem;letter-spacing:.04em;text-transform:none;background:var(--surface);color:var(--muted);border:1px solid var(--rule);border-radius:6px;padding:3px 10px;cursor:pointer;transition:all .2s}
+.copy:hover{color:var(--ink);border-color:var(--muted)}
+.copy.ok{color:var(--ok);border-color:var(--ok)}
+figure.code pre{margin:0;padding:14px 16px;overflow-x:auto;font-size:.8rem;line-height:1.7;tab-size:4;letter-spacing:0}
+pre code{font-size:inherit;background:none;border:0;padding:0}
+.hljs-keyword,.hljs-built_in,.hljs-attr,.hljs-section,.hljs-selector-tag{color:var(--tok-kw)}
+.hljs-string,.hljs-regexp{color:var(--tok-str)}
+.hljs-number,.hljs-literal{color:var(--tok-num)}
+.hljs-comment,.hljs-meta{color:var(--muted);font-style:italic}
+.hljs-title,.hljs-title.function_,.hljs-title.class_{color:var(--tok-fn)}
+
+/* math */
+.math{overflow-x:auto;overflow-y:hidden;margin:1.4em 0;padding:16px 20px;background:var(--surface);border:1px solid var(--rule);border-radius:12px;color:var(--ink);text-align:center}
+.math mjx-container{margin:0!important}
+.math.raw{font-family:var(--f-mono);font-size:.8rem;white-space:pre;text-align:left}
+
+/* phase */
+.phase{margin-top:64px;padding-top:28px;border-top:1px solid var(--rule)}
+.phase-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 18px;align-items:center;margin-bottom:16px}
+.phase-no{display:grid;place-items:center;width:58px;height:58px;border-radius:14px;border:1px solid var(--navy-line);background:var(--navy-soft);line-height:1}
+.phase-no small{font-size:.56rem;letter-spacing:.18em;color:var(--navy);font-weight:500}
+.phase-no b{font-size:1.45rem;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums;margin-top:-6px}
+.phase h3{margin:0;font-size:1.18rem}
+.dur{display:inline-block;margin-top:2px;font-size:.76rem;color:var(--muted)}
+/* 進捗報告: 状態の信号（順調・注意・遅延）と一覧 */
+.sig{display:inline-block;margin-top:3px;padding:1px 9px;border-radius:999px;font-size:.74rem;font-weight:700;letter-spacing:.04em;border:1px solid}
+.sig-ok{color:var(--ok);background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.sig-gold{color:var(--gold);background:var(--gold-soft);border-color:color-mix(in srgb,var(--gold) 40%,transparent)}
+.sig-wine{color:var(--wine);background:var(--wine-soft);border-color:var(--wine-line)}
+.sig-board{margin:1.4rem 0 .4rem;border:1px solid var(--rule);border-radius:12px;background:var(--surface);overflow:hidden}
+.sig-board-head{padding:.55rem 1rem;font-size:.78rem;font-weight:700;color:var(--muted);border-bottom:1px solid var(--rule)}
+.sig-row{display:grid;grid-template-columns:2.2rem minmax(0,1fr) auto;align-items:center;gap:.6rem;padding:.55rem 1rem;color:var(--ink);text-decoration:none;border-top:1px solid var(--rule)}
+.sig-row:first-of-type{border-top:0}.sig-row:hover{background:var(--navy-soft)}
+.sig-row .sig{margin:0}.sig-no{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}.sig-title{min-width:0}
+.done-btn{font:inherit;font-size:.78rem;display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;border:1px solid var(--rule);background:var(--surface);color:var(--muted);cursor:pointer;transition:all .25s}
+.done-btn::before{content:"";width:11px;height:11px;border-radius:50%;border:1.5px solid currentColor;transition:all .25s}
+.done-btn:hover{color:var(--ink);border-color:var(--muted)}
+.done-btn[aria-pressed="true"]{color:var(--wine);border-color:var(--wine-line);background:var(--wine-soft)}
+.done-btn[aria-pressed="true"]::before{background:var(--wine);border-color:var(--wine)}
+.phase.is-done .phase-no{border-color:var(--wine-line);background:var(--wine-soft)}
+.phase.is-done .phase-no b,.phase.is-done .phase-no small{color:var(--wine)}
+
+ul.fields{list-style:none;padding:0;margin:0 0 1.4em;border:1px solid var(--rule);border-radius:12px;background:var(--surface);overflow:hidden}
+ul.fields>li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:14px;margin:0;padding:11px 16px;border-bottom:1px solid var(--rule)}
+ul.fields>li:last-child{border-bottom:0}
+ul.fields .lab{font-size:.76rem;font-weight:700;color:var(--muted);letter-spacing:.06em;padding-top:.25em}
+ul.fields>li.goal .lab{color:var(--navy)}
+ul.fields>li.goal .val{font-weight:500}
+ul.fields .val{min-width:0}
+ul.fields .val>ol,ul.fields .val>ul{margin:.3em 0 0}
+
+/* callouts (shared frame) */
+.box{position:relative;margin:1.5em 0;border-radius:14px;border:1px solid var(--rule);background:var(--surface);padding:18px 20px 16px}
+.box-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:.7rem;font-weight:700;letter-spacing:.12em;padding:3px 10px;border-radius:999px}
+.box-title{font-weight:700;font-size:.98rem}
+.box p:first-child{margin-top:0}.box p:last-child{margin-bottom:0}
+.box ol,.box ul{margin:.4em 0}
+
+/* やること */
+.box.steps{border-color:var(--navy-line);background:linear-gradient(180deg,var(--navy-soft),transparent 120px),var(--surface)}
+.box.steps .tag{background:var(--navy);color:var(--surface)}
+.box.steps .count{margin-left:auto;font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.box.steps .bar{height:3px;border-radius:3px;background:var(--rule);margin:6px 0 12px;overflow:hidden}
+.box.steps .bar i{display:block;height:100%;width:100%;background:var(--navy);transform-origin:0 50%;transform:scaleX(0);transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+ol.stepper{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.stepper>li{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;margin:0;padding:6px 0 10px}
+ol.stepper>li::after{content:"";position:absolute;left:14px;top:34px;bottom:-4px;width:2px;background:var(--rule);transition:background .4s}
+ol.stepper>li:last-child::after{display:none}
+ol.stepper>li.on::after{background:var(--navy-line)}
+.step-btn{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--navy-line);background:var(--surface);color:var(--navy);font:inherit;font-size:.82rem;font-weight:700;cursor:pointer;display:grid;place-items:center;transition:all .3s cubic-bezier(.2,.7,.2,1);font-variant-numeric:tabular-nums}
+.step-btn:hover{border-color:var(--navy);transform:scale(1.06)}
+li.on>.step-btn{background:var(--navy);border-color:var(--navy);color:var(--surface)}
+li.on>.step-btn span{display:none}
+li.on>.step-btn::after{content:"";width:6px;height:11px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.step-body{min-width:0;padding-top:2px}
+li.on>.step-body{color:var(--muted)}
+.box.steps.track{border-color:var(--wine-line);background:linear-gradient(180deg,var(--wine-soft),transparent 120px),var(--surface)}
+.box.steps.track .tag,.box.steps.track li.on>.step-btn{background:var(--wine);border-color:var(--wine)}
+.box.steps.track .step-btn{border-color:var(--wine-line);color:var(--wine)}
+.box.steps.track .bar i{background:var(--wine)}
+
+/* 確認 */
+.box.check{border-color:color-mix(in srgb,var(--ok) 35%,var(--rule));background:var(--ok-soft)}
+.box.check .tag{background:var(--ok);color:var(--surface)}
+.box.check .tag::before{content:"";width:5px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+
+/* 手計算 */
+.box.calc{border-style:dashed;border-color:color-mix(in srgb,var(--gold) 45%,var(--rule));
+  background:repeating-linear-gradient(0deg,transparent 0 29px,var(--grid) 29px 30px),repeating-linear-gradient(90deg,transparent 0 29px,var(--grid) 29px 30px),var(--surface)}
+.box.calc .tag{background:var(--gold);color:var(--surface)}
+.box.calc .tag::before{content:"";width:10px;height:2px;background:currentColor;box-shadow:0 -3px 0 currentColor,0 3px 0 currentColor;transform:rotate(-45deg) scaleX(.9)}
+details.answer{margin-top:12px;border-top:1px dashed color-mix(in srgb,var(--gold) 40%,var(--rule));padding-top:10px}
+details.answer summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:700;color:var(--gold);padding:4px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--gold) 40%,var(--rule));background:var(--surface);transition:all .2s}
+details.answer summary::-webkit-details-marker{display:none}
+details.answer summary::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .3s}
+details.answer[open] summary::before{transform:rotate(45deg)}
+details.answer summary:hover{background:var(--gold-soft)}
+details.answer .ans{margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--gold-soft);animation:unfold .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes unfold{from{opacity:0;transform:translateY(-6px)}}
+
+/* コラム */
+.box.column{border:0;border-radius:0;background:transparent;padding:6px 0 6px 22px;border-left:3px double var(--navy-line)}
+.box.column .tag{background:transparent;color:var(--navy);padding:0;letter-spacing:.2em}
+.box.column .box-title{font-size:1rem}
+.box.column p{color:var(--ink)}
+.sec.track .box.column,.sec.final .box.column{border-left-color:var(--wine-line)}
+.sec.track .box.column .tag,.sec.final .box.column .tag{color:var(--wine)}
+
+/* 時系列課題 */
+.box.ts{border-color:var(--wine-line);background:var(--wine-soft)}
+.box.ts .tag{background:var(--wine);color:var(--surface)}
+.box.ts .pulse{width:52px;height:16px;flex:none}
+.box.ts .pulse path{fill:none;stroke:var(--wine);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:110;stroke-dashoffset:110;animation:draw 1.8s ease-out forwards}
+.box.ts .data{font-size:.76rem;color:var(--wine);font-weight:500}
+@keyframes draw{to{stroke-dashoffset:0}}
+blockquote{margin:1.4em 0;padding:4px 18px;border-left:2px solid var(--rule);color:var(--muted)}
+
+/* quiz */
+.quiz{margin-top:64px;padding:22px 22px 14px;border-radius:16px;border:1px solid var(--rule);background:var(--surface)}
+.quiz h3{margin:0 0 4px;font-size:1.08rem}
+.quiz .label{display:block;margin-bottom:6px;color:var(--navy)}
+.quiz ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:10px}
+.quiz li{margin:0;padding:12px 14px;border-radius:12px;background:var(--sunk);display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
+.quiz li .qt{font-size:.68rem;font-weight:700;letter-spacing:.1em;padding:3px 9px;border-radius:999px;white-space:nowrap;margin-top:.25em}
+.quiz li .qt.calc{background:var(--gold-soft);color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 40%,var(--rule))}
+.quiz li .qt.exp{background:var(--navy-soft);color:var(--navy);border:1px solid var(--navy-line)}
+.quiz li .qt.lab{background:var(--ok-soft);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 35%,var(--rule))}
+
+/* task lists */
+.task-list-item{list-style:none;margin-left:-1.4em!important}
+.task-list-item label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;padding:4px 6px;border-radius:8px}
+.task-list-item label:hover{background:var(--navy-soft)}
+.task-list-item input{appearance:none;flex:none;width:18px;height:18px;margin-top:.45em;border:1.5px solid var(--muted);border-radius:5px;display:grid;place-items:center;cursor:pointer;transition:all .2s}
+.task-list-item input:checked{background:var(--wine);border-color:var(--wine)}
+.task-list-item input:checked::after{content:"";width:5px;height:9px;border:solid var(--surface);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.task-list-item input:checked+span{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--wine)}
+
+/* roadmap */
+.roadmap{margin:2em 0 1em;border:1px solid var(--rule);border-radius:16px;background:var(--surface);overflow-x:auto}
+.roadmap svg{display:block;width:100%;min-width:720px;height:auto}
+.rm-cap{padding:0 18px 16px;font-size:.84rem;color:var(--muted)}
+.rm-node{cursor:pointer}
+.rm-node rect{fill:var(--surface);stroke:var(--rule);stroke-width:1.3;transition:stroke .2s,fill .2s}
+.rm-node:hover rect,.rm-node:focus-visible rect{stroke:var(--navy);fill:var(--navy-soft)}
+.rm-node.hot rect{stroke:var(--wine);stroke-width:1.8;fill:var(--wine-soft)}
+.rm-node .n{font-family:var(--f-sans);font-weight:700;font-size:15px;fill:var(--ink)}
+.rm-node .p{font-family:var(--f-sans);font-size:11.5px;fill:var(--muted)}
+.rm-node .w{font-family:var(--f-sans);font-size:12.5px;fill:var(--ink)}
+.rm-node .num{font-family:var(--f-sans);font-weight:700;font-size:22px;fill:var(--navy)}
+.rm-node.hot .num{fill:var(--wine)}
+.rm-wire{fill:none;stroke:var(--navy-line);stroke-width:1.3}
+.rm-route{fill:none;stroke:none}
+.rm-lane{font-family:var(--f-sans);font-size:11px;fill:var(--muted);letter-spacing:.08em}
+.rm-note{font-family:var(--f-sans);font-size:11.5px;fill:var(--muted)}
+.rm-base rect{fill:var(--wine-soft);stroke:var(--wine-line);stroke-width:1.2}
+.rm-base text{font-family:var(--f-sans);font-size:13px;fill:var(--ink)}
+.rm-dot{fill:var(--wine)}
+.rm-anim .rm-node{animation:pop .7s cubic-bezier(.2,.7,.2,1) both}
+.rm-anim .rm-wire{stroke-dasharray:420;stroke-dashoffset:420;animation:draw 1.6s .35s ease-out forwards}
+@keyframes pop{from{transform:translateY(8px);opacity:.3}}
+
+@supports (animation-timeline: view()){
+  .reveal{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 45%}
+  @keyframes rise{from{opacity:.3;transform:translateY(18px)}}
+}
+
+/* figures */
+.viz{margin:1.8em 0;border:1px solid var(--rule);border-radius:16px;background:var(--surface);overflow:hidden}
+.viz-head{display:flex;gap:12px;align-items:baseline;padding:16px 20px 2px;flex-wrap:wrap}
+.fb-copy{margin-left:auto;align-self:center;font-weight:600;font-size:.68rem;line-height:1;font-family:inherit;letter-spacing:.04em;padding:5px 9px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);color:var(--muted);cursor:pointer;flex:none}
+.fb-copy:hover,.fb-copy:focus-visible{color:var(--navy);border-color:var(--navy)}.fb-copy.done{color:var(--ok);border-color:var(--ok)}
+.fb-text{display:block;width:calc(100% - 40px);margin:8px 20px 0;font:400 .78rem/1.5 ui-monospace,monospace;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:8px}
+.viz-no{font-size:.72rem;font-weight:700;letter-spacing:.14em;color:var(--navy);flex:none}
+.sec.track .viz-no,.sec.final .viz-no{color:var(--wine)}
+.viz-title{font-weight:700;font-size:.98rem;line-height:1.6;min-width:0}
+.viz-body{overflow-x:auto;padding:10px 14px 6px}
+.viz-body svg{display:block;width:100%;height:auto}
+.viz-body img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:6px;border:1px solid var(--rule)}
+.viz.shot .viz-no{color:var(--muted)}
+.viz figcaption{padding:6px 20px 18px;font-size:.84rem;line-height:1.8;color:var(--muted);border-top:1px solid var(--rule);margin-top:4px;padding-top:12px}
+.viz-read{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);text-align:center;padding-top:4px}
+.viz-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 4px 8px}
+.viz-ctrl button{font:inherit;font-size:.78rem;padding:4px 12px;border-radius:999px;border:1px solid var(--rule);background:var(--surface);color:var(--muted);cursor:pointer;transition:all .2s}
+.viz-ctrl button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:var(--surface)}
+.viz-ctrl input[type=range]{width:min(320px,60vw);accent-color:var(--wine)}
+.viz-ctrl output{font-family:var(--f-mono);font-size:.82rem;color:var(--wine);min-width:4.5em}
+.viz:not(.ext-fig) svg text{font-family:var(--f-sans)}
+.viz .vt{font-size:14px;fill:var(--ink)} .viz .vs{font-size:12.5px;fill:var(--muted)} .viz .vb{font-weight:700}
+.viz.scrolls .viz-head::after{content:"横にスクロールできます →";flex-basis:100%;font-size:.72rem;color:var(--muted);letter-spacing:.02em}
+.viz.scrolls .viz-head{flex-wrap:wrap}
+.math.pre{overflow-x:auto;text-align:center}.math.pre svg{max-width:100%;height:auto;color:var(--ink)}
+.viz svg.fk-n .vt{font-size:16px}.viz svg.fk-n .vs{font-size:14.5px}   /* 狭い画面で組み直したグラフは、縮んでも 11px を保つ */
+.viz .vm{font-family:var(--f-mono)} .viz .vn{fill:var(--navy)} .viz .vw{fill:var(--wine)} .viz .vg{fill:var(--ok)}
+.viz .bx{fill:var(--surface);stroke:var(--rule);stroke-width:1.3}
+.viz .bx.n{fill:var(--navy-soft);stroke:var(--navy-line)} .viz .bx.w{fill:var(--wine-soft);stroke:var(--wine-line)}
+.viz .bx.g{fill:var(--ok-soft);stroke:color-mix(in srgb,var(--ok) 45%,var(--rule))} .viz .bx.y{fill:var(--gold-soft);stroke:color-mix(in srgb,var(--gold) 45%,var(--rule))}
+.viz .ln{fill:none;stroke:var(--muted);stroke-width:1.4} .viz .ln.navy{stroke:var(--navy)} .viz .ln.wine{stroke:var(--wine)} .viz .ln.ok{stroke:var(--ok)}
+.viz .ln.thick{stroke-width:3.5} .viz .ln.dash{stroke-dasharray:5 4} .viz .ln.gridl{stroke:var(--rule);stroke-width:1}
+.viz .dotn{fill:var(--navy)} .viz .dotw{fill:var(--wine)} .viz .dotm{fill:var(--muted)}
+.viz rect.bar.navy{fill:var(--navy)} .viz rect.bar.wine{fill:var(--wine)} .viz rect.bar{transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.viz.play .anim{animation:vpop .65s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 90ms)}
+.viz.play .draw{animation:vdash 1s .25s ease-out both}
+@keyframes vpop{from{opacity:0;transform:translateY(8px)}}
+@keyframes vdash{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.trio-cell{min-width:0;border:1px solid var(--rule);border-radius:12px;padding:10px 10px 8px;background:var(--bg)}
+.trio-head{display:flex;justify-content:space-between;align-items:baseline;font-size:.86rem;margin-bottom:4px}
+.trio-head span{font-size:.72rem;color:var(--muted)}
+.trio-stat{font-size:.78rem;color:var(--muted);margin-top:4px}
+.trio-stat b{color:var(--wine);font-size:1rem;font-variant-numeric:tabular-nums}
+@media (max-width:700px){.trio{grid-template-columns:minmax(0,1fr)}}
+
+.viz .cf{fill:var(--surface);stroke:var(--muted);stroke-width:1.1}
+.viz .ct{fill:var(--sunk);stroke:var(--muted);stroke-width:1.1}
+.viz .cs{fill:color-mix(in srgb,var(--muted) 16%,var(--surface));stroke:var(--muted);stroke-width:1.1}
+.viz .cf.n{fill:color-mix(in srgb,var(--navy) 12%,var(--surface));stroke:var(--navy)} .viz .ct.n{fill:color-mix(in srgb,var(--navy) 24%,var(--surface));stroke:var(--navy)} .viz .cs.n{fill:color-mix(in srgb,var(--navy) 34%,var(--surface));stroke:var(--navy)}
+.viz .cf.w{fill:color-mix(in srgb,var(--wine) 10%,var(--surface));stroke:var(--wine)} .viz .ct.w{fill:color-mix(in srgb,var(--wine) 22%,var(--surface));stroke:var(--wine)} .viz .cs.w{fill:color-mix(in srgb,var(--wine) 32%,var(--surface));stroke:var(--wine)}
+.viz .cf.g{fill:color-mix(in srgb,var(--ok) 10%,var(--surface));stroke:var(--ok)} .viz .ct.g{fill:color-mix(in srgb,var(--ok) 22%,var(--surface));stroke:var(--ok)} .viz .cs.g{fill:color-mix(in srgb,var(--ok) 32%,var(--surface));stroke:var(--ok)}
+.kern{display:inline-grid;gap:3px;margin:8px 0 2px 20px;font-family:var(--f-mono);font-size:.78rem}
+.kern span{font-family:var(--f-sans);font-size:.72rem;color:var(--muted)}
+.kern div{display:flex;gap:3px}
+.kern b{width:30px;height:24px;display:grid;place-items:center;background:var(--sunk);border-radius:4px;font-weight:600}
+.kern b.neg{color:var(--navy)} .kern b.pos{color:var(--wine)}
+
+/* motion */
+.viz{transition:box-shadow .35s,transform .35s}
+.viz:hover{box-shadow:0 18px 40px -28px rgba(20,30,50,.5);transform:translateY(-2px)}
+.viz .pkt{pointer-events:none;opacity:0} .viz .pkt.n{fill:var(--navy)} .viz .pkt.w{fill:var(--wine)} .viz .pkt.g{fill:var(--ok)}
+.viz .tracer{fill:var(--surface);stroke-width:2.6;pointer-events:none;opacity:0}
+.viz .ball{fill:var(--wine);stroke:var(--surface);stroke-width:2} .viz .ball2{fill:var(--muted);stroke:var(--surface);stroke-width:2}
+.viz:not(.live) .pkt,.viz:not(.live) .tracer{visibility:hidden}
+.viz.live svg.lit-seq .anim>.bx,.viz.live svg.lit-seq .anim>.cf{animation:lit var(--per) var(--dl) infinite}
+@keyframes lit{4%{stroke:var(--navy);stroke-width:2.8px;filter:drop-shadow(0 0 6px var(--navy-line))}13%{filter:none}}
+.roadmap.live .rm-node rect{animation:rmlit 8s infinite;animation-delay:calc(var(--k) * 1s)}
+@keyframes rmlit{3%{stroke:var(--navy);stroke-width:2.6px;filter:drop-shadow(0 0 8px var(--navy-line))}11%{filter:none}}
+.auto-note{font-size:.74rem;color:var(--muted);margin-left:6px}
+.trio-cell{position:relative}
+.sweep{position:absolute;top:34px;left:16px;height:178px;width:2px;border-radius:2px;background:var(--wine);opacity:0;pointer-events:none}
+.viz.live .sweep{animation:sweep 5.5s linear infinite}
+@keyframes sweep{0%{left:16px;opacity:0}6%{opacity:.55}94%{opacity:.55}100%{left:calc(100% - 18px);opacity:0}}
+li.on>.step-btn{animation:stepPop .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes stepPop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.done-btn[aria-pressed="true"]::before{animation:stepPop .5s cubic-bezier(.2,1.6,.4,1)}
+.box.ts .pulse path{animation:draw 1.8s ease-out forwards,beat 2.4s 1.8s ease-in-out infinite}
+@keyframes beat{0%,100%{opacity:1}50%{opacity:.35}}
+.box{transition:transform .3s,box-shadow .3s}
+.box.steps:hover,.box.calc:hover,.box.ts:hover,.box.check:hover{transform:translateY(-2px);box-shadow:0 12px 28px -22px rgba(20,30,50,.45)}
+
+@media (max-width:1080px){
+  .hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "text" "mon"}
+  .shell{grid-template-columns:minmax(0,1fr);gap:0}
+  .toc{position:fixed;z-index:60;left:0;right:0;bottom:0;top:auto;max-height:72vh;padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px));
+    background:var(--surface);border-top:1px solid var(--rule);border-radius:18px 18px 0 0;box-shadow:0 -16px 40px rgba(0,0,0,.18)}
+  .toc-btn{display:inline-flex;align-items:center;gap:8px;position:fixed;z-index:61;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));
+    font:inherit;font-size:.85rem;padding:10px 16px;border-radius:999px;border:1px solid var(--rule);background:var(--ink);color:var(--bg);cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+}
+@media (max-width:560px){
+  body{padding-inline:16px}
+  ul.fields>li{grid-template-columns:minmax(0,1fr);gap:2px}
+  .phase-head{grid-template-columns:auto minmax(0,1fr)}
+  .phase-head .done-btn{grid-column:1/-1;justify-self:start}
+  .quiz li{grid-template-columns:minmax(0,1fr)}
+  .box{padding:16px 14px 14px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+  .box.ts .pulse path,.rm-wire{stroke-dashoffset:0}
+}
+/* external.css — diagram-design・anatomy の図の容器（motion-visual-handbook）。ページの <style> に貼る */
+.viz.ext-fig .viz-body{padding:12px 14px 8px}
+/* diagram-design：自前の見た目のまま。ダーク版があればテーマで出し分け、無ければ紙の色の台に載せる */
+.ext-dd svg{display:block;width:100%;height:auto;min-width:0!important}
+/* diagram-design は文字を縮めないよう最小幅を持つが、本文の段は狭いので、ここでは段の幅まで縮める。狭幅（スマホ）だけ横スクロールにする */
+@media (max-width:720px){.ext-dd svg{min-width:1060px!important}}   /* 狭い画面では実寸で置き、横スクロールで読む（縮めると文字が読めない） */
+.ext-dd .ext-dark{display:none}
+.ext-dd.ext-paper{background:#f5f5f5;border-radius:10px;padding:8px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ext-dd .ext-light:has(+ .ext-dark){display:none}:root:not([data-theme="light"]) .ext-dd .ext-dark{display:block}}
+:root[data-theme="dark"] .ext-dd .ext-light:has(+ .ext-dark){display:none}
+:root[data-theme="dark"] .ext-dd .ext-dark{display:block}
+/* anatomy：iframe で隔離。高さは中のページが知らせてくる */
+.ext-anatomy iframe{display:block;width:100%;border:0;background:transparent;color-scheme:light}
+/* iframe と中のページの color-scheme が食い違うと、ブラウザが下地を不透明に塗る。テーマごとに合わせる */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ext-anatomy iframe{color-scheme:dark}}
+:root[data-theme="dark"] .ext-anatomy iframe{color-scheme:dark}
+.ext-missing{padding:24px;border:1px dashed var(--rule);border-radius:10px;color:var(--muted);font-size:.9rem}
+
+/* 型ごとに増えた枠: 注意（ワイン）・ポイント（紺の薄い面） */
+.box.warn{border-color:var(--wine-line);background:var(--wine-soft)}
+.box.warn .tag{background:var(--wine);color:var(--surface)}
+.box.note{border-color:var(--navy-line);background:var(--navy-soft)}
+.box.note .tag{background:var(--navy);color:var(--surface)}
+/* ---------- 横に広い配置（layout: wide）：16:9 の画面に広げ、項目の中で本文を左・図を右に並べる ---------- */
+.lay-wide .hero,.lay-wide .shell{max-width:1720px}
+.lay-wide #content{max-width:none}
+.lay-wide .hero{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+@media (min-width:1280px){
+  .lay-wide .wcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0 44px;align-items:start}
+  .lay-wide .wtext{min-width:0;max-width:48rem}
+  .lay-wide .wfig{min-width:0;display:grid;gap:22px}
+  .lay-wide .wcols.figl{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}   /* 図を左に置く段 */
+  .lay-wide .wcols.figl>.wfig{order:-1}
+  .lay-wide .wfig.one{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px)}
+  .lay-wide .wfig>.viz{margin:0}
+  .lay-wide .table-wrap.wfull{max-width:none}
+  .lay-wide .wcols.nofig{display:block}.lay-wide .wcols.nofig>.wfig{display:none}
+  .lay-wide .wfig svg[style*="min-width"]{min-width:0!important}   /* 右の段では縮めて全体を見せる（横スクロールさせない） */
+  .lay-wide .sec>p,.lay-wide .sec>ul,.lay-wide .sec>ol,.lay-wide .sec>blockquote,.lay-wide .sec>.box,.lay-wide .sec>h3,.lay-wide .sec>h4{max-width:48rem}
+}
+/* 操作する図（iframe）の説明は 2 行まで見せ、続きは押して開く（図と説明が 1 画面に入るように） */
+.viz.ext-fig:has(.ext-anatomy) figcaption.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cap-more{font:inherit;font-size:.78rem;color:var(--navy);background:none;border:0;padding:2px 0 0;margin:0 0 0 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+/* 図の高さは画面に収める（大きな図でも、図の上下が同時に見えるように） */
+.viz-body svg{max-height:calc(100vh - 170px)}
+</style>
+
+<div class="progress" aria-hidden="true"><i id="bar"></i></div>
+
+<div lang="ja" class="ja lay-wide" id="page" data-figside="auto">
+<header class="hero" id="hero"></header>
+
+<div class="shell" data-toc="right">
+  <nav class="toc" id="toc" aria-label="目次">
+    <button class="toc-fold" id="toc-fold" type="button" aria-expanded="true">目次を畳む</button>
+    <div class="toc-head">
+      <svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="bg" cx="22" cy="22" r="18"/><circle class="fg" id="ring" cx="22" cy="22" r="18" transform="rotate(-90 22 22)" stroke-dasharray="113.1" stroke-dashoffset="113.1"/></svg>
+      <div><b id="done-count">0</b><span id="done-label"></span></div>
+    </div>
+    <ol id="toc-list"></ol>
+    <ol class="toc-dots" id="toc-dots"></ol>
+  </nav>
+  <main>
+    <div id="content"><p class="boot">本文を読み込んでいます…</p></div>
+  </main>
+</div>
+</div>
+<button class="toc-btn" id="toc-btn" type="button" aria-controls="toc" aria-expanded="false"><span>目次</span> <b id="toc-btn-count"></b></button>
+
+<script type="text/plain" id="md">## 準備
+
+Phase 1 は、これから先の全 Phase で使う「配列の形」の読み書きを練習する Phase です。ここでは、先に用語と使う道具をそろえます。
+
+- **配列**：数を格子状に並べたものです。Python のリストに似ていますが、全部の要素が同じ型で、縦・横・奥行きといった「軸」を持てます。NumPy（ナムパイ）の配列は `ndarray` と呼びます。
+- **テンソル**：PyTorch で使う配列の呼び名です。NumPy の配列とほぼ同じ形で扱えるので、Phase 1 で覚えた操作がそのまま使えます。
+- **shape（形）**：各軸の長さを並べたものです。たとえば縦3・横4の表なら `(3, 4)` です。
+- **軸（axis）**：配列の方向です。0番目の軸、1番目の軸、と数えます。
+- **ndim（次元数）**：軸の数です。shape の要素数と同じです。
+
+このPhaseで触るファイルは次の4つです。
+
+| ファイル | 役割 |
+|---|---|
+| `notebooks/phase01_numpy.ipynb` | 実験用のノートブック。`# TODO` のセルを埋めます |
+| `src/basics.py` | 自分で実装する3つの関数（`flat_to_image`・`to_channels_last`・`window_1d`）が入っています |
+| `tests/test_phase01.py` | 実装が正しいかを自動で調べるテスト（4件） |
+| `solutions/src/basics.py` | 模範解答。自分で解いてから開きます |
+
+> **やること：始める前に**
+>
+> 1. リポジトリの README「はじめに」の手順で、`uv sync` まで済ませる。
+> 2. VS Code で `notebooks/phase01_numpy.ipynb` を開き、右上の「カーネルの選択」で `.venv`（Python 3.12）を選ぶ。
+> 3. 先頭の「共通セットアップ」のセルを実行する。
+> 4. ターミナルのコマンドは、頭に `uv run` を付けて実行する。
+
+> **ポイント：どこまでできたら次へ進むか**
+>
+> `uv run pytest tests/test_phase01.py -v` の4件がすべて `PASSED` になり、時系列課題の記録まで済んだら Phase 2 へ進みます。目安は2〜3日です。
+
+## 第1章 配列の形を読む
+
+配列を扱ううえで一番大切なのは、「いま手元の配列が何の形か」を常に言えることです。この章では、形の読み方と、要素の取り出し方を学びます。
+
+### ステップ 1：配列は数を並べた箱で、形（shape）が箱の大きさを表す（目安 30分）
+
+- **できること**：`shape` と `ndim` を見て、配列を頭の中で図にできる。
+- **学ぶこと**：`ndarray` の `shape`・`ndim`・`size`、1次元から4次元までの見方。
+- **できたかの確認**：`np.zeros((2, 3, 4))` の `shape`・`ndim`・`size` を、実行する前に答えられる。
+
+shape は、各軸の長さを並べたものです。軸が1本なら1次元、2本なら2次元です。
+
+```python
+import numpy as np
+
+a = np.arange(24).reshape(2, 3, 4)
+print(a.shape)   # (2, 3, 4)  各軸の長さ
+print(a.ndim)    # 3          軸の数
+print(a.size)    # 24         要素の総数 = 2 × 3 × 4
+```
+
+`(2, 3, 4)` は、「縦3・横4の表が2枚重なっている」と読みます。本リポジトリでは、先頭の軸が「何個あるか」を表すことが多く、次の表のように読みます。
+
+| 次元 | 例 | 読み方 |
+|---|---|---|
+| 1次元 `(24,)` | 24個の数が1列 | 波形1本・文章1行 |
+| 2次元 `(6, 4)` | 6行4列の表 | 画像1枚（白黒）・サンプル数×特徴 |
+| 3次元 `(2, 3, 4)` | 表が2枚 | 時系列 `(サンプル数, チャンネル, 長さ)` |
+| 4次元 `(64, 1, 28, 28)` | 画像64枚（B, C, H, W） | 画像のミニバッチ |
+
+4次元の `(B, C, H, W)` は、本リポジトリで一番よく出てくる形です。
+
+- **B**（Batch）：一度にまとめて扱う枚数。
+- **C**（Channel）：色などの層の数。白黒は1、カラーは3。
+- **H**（Height）：縦の画素数。
+- **W**（Width）：横の画素数。
+
+MNIST（手書き数字の画像データ）は、もとは1枚が28×28＝784個の数が1列に並んだ形で保存されています。64枚まとめると `(64, 784)` です。この Phase のゴールは、これを `(64, 1, 28, 28)` に直し、さらに `(64, 28, 28, 1)` に入れ替えることです。
+
+> **コラム：1次元の `(24,)` と `(24, 1)` は別物**
+>
+> `(24,)` は軸が1本、`(24, 1)` は軸が2本です。見た目は同じ縦の1列でも、あとで計算するときに形が合わずエラーになります。`print(x.shape)` で毎回確認する習慣をつけてください。
+
+### ステップ 2：添字とスライスで、要素を取り出す（目安 30分）
+
+- **できること**：`a[1, 2, 3]` のような添字で、1つの要素を狙って取り出せる。
+- **学ぶこと**：整数の添字、スライス `:`、`...`（残りの軸すべて）。
+- **できたかの確認**：手計算①の答えを、紙で出してからコードで確かめられる。
+
+添字は、軸ごとに1つずつカンマで並べます。0から数える点に注意してください。
+
+```python
+a = np.arange(24).reshape(2, 3, 4)
+print(a[1, 2, 3])    # 23   2枚目・3行目・4列目
+print(a[0])          # 1枚目の表 (3, 4)
+print(a[:, 1, :])    # 全部の枚数の、2行目 (2, 4)
+print(a[..., 0])     # 全部の枚数・全部の行の、1列目 (2, 3)
+```
+
+> **期待される出力**
+>
+> ```text
+> 23
+> [[ 0  1  2  3]
+>  [ 4  5  6  7]
+>  [ 8  9 10 11]]
+> [[ 4  5  6  7]
+>  [16 17 18 19]]
+> [[ 0  4  8]
+>  [12 16 20]]
+> ```
+
+`:` は「その軸を全部」、`...` は「残りの軸を全部」を意味します。
+
+> **手計算① 要素の値はどこで決まるか**
+>
+> 形が (2, 3, 4) の配列 `a = np.arange(24).reshape(2, 3, 4)` で、`a[1, 2, 3]` の値を求めてください。
+>
+> ヒント：`np.arange(24)` は 0〜23 を順に並べます。それを `(2, 3, 4)` に区切ると、最後の軸（4個）が一番速く動きます。1枚には 3 × 4 = 12 個、1行には4個が入っています。
+>
+> 答え：1 × 12 ＋ 2 × 4 ＋ 3 ＝ **23**。2枚目の先頭が12、その中の3行目の先頭が 12 ＋ 8 ＝ 20、そこから4列目なので 23 です。
+
+## 第2章 形を変える道具
+
+配列の形を変える道具は、大きく3種類あります。区切りを変える `reshape`、軸を入れ替える `transpose`、軸に沿って縮める `sum`・`mean` です。
+
+### ステップ 3：reshape は「区切り直し」で、並び順は変わらない（目安 40分）
+
+- **できること**：`reshape` で形を変えたとき、各要素がどこに入るかを予想できる。
+- **学ぶこと**：`reshape`、`-1`（自動で決める）、「メモリ上の並び順」という考え方。
+- **できたかの確認**：`a.reshape(2, 4, 3)` の `[1, 3, 2]` の値を、実行前に答えられる。
+- **つまずきポイント**：`reshape` は並び順を変えません。要素の入れ替えをしたいのに `reshape` を使うと、形だけ合って中身が崩れます。
+
+NumPy の配列は、中身が1列の数字として記憶されています。この並びを**メモリ上の並び順**と呼びます。`reshape` は、この1列を**そのまま**、新しい形に区切り直す操作です。
+
+```python
+a = np.arange(24).reshape(2, 3, 4)
+b = a.reshape(2, 4, 3)       # 区切りだけ変える
+print(b[0])
+# [[ 0  1  2]
+#  [ 3  4  5]
+#  [ 6  7  8]
+#  [ 9 10 11]]
+```
+
+0, 1, 2, 3, … の順番は、そのままです。3個ずつ区切り直したので、行が4本になりました。
+
+`-1` を1か所だけ書くと、残りの軸の長さから自動で決まります。
+
+```python
+print(a.reshape(-1, 4).shape)    # (6, 4)   24 ÷ 4 = 6
+print(a.reshape(2, -1).shape)    # (2, 12)
+```
+
+> **やること：図を触って確かめる**
+>
+> 図 2-1 のつまみで「元の配列」「reshape(2,4,3)」「transpose(0,2,1)」を切り替える。下の帯（メモリ上の並び順）が、reshape では動かず、transpose では並び替わることを見る。
+
+> **ポイント：reshape は「入れ物の区切り」だけを変える**
+>
+> 区切り直したあとも、0 → 1 → 2 → … と読む順番は同じです。画像の784個を `(1, 28, 28)` に区切ると、「1行目の28画素、2行目の28画素、…」の順で並んだ画像になります。
+
+### ステップ 4：transpose は「軸の入れ替え」で、並び順が変わる（目安 40分）
+
+- **できること**：`transpose` で軸を指定し、結果の shape を予想できる。
+- **学ぶこと**：`transpose(軸の順番)`、`np.moveaxis`、`reshape` との違い。
+- **できたかの確認**：手計算②を紙で解いてから、コードで答え合わせできる。
+- **つまずきポイント**：`transpose` の引数は「新しい軸が、元の何番目の軸か」です。`(0, 2, 1)` は、1番目と2番目の軸を入れ替えます。
+
+`transpose` は、軸の順番を入れ替えます。表を縦横ひっくり返す「転置」を、3次元以上に広げたものです。
+
+```python
+a = np.arange(24).reshape(2, 3, 4)
+b = a.transpose(0, 2, 1)
+print(b.shape)       # (2, 4, 3)
+print(b[0])
+# [[ 0  4  8]
+#  [ 1  5  9]
+#  [ 2  6 10]
+#  [ 3  7 11]]
+```
+
+引数 `(0, 2, 1)` は、「新しい0番目の軸は元の0番目、新しい1番目の軸は元の2番目、新しい2番目の軸は元の1番目」と読みます。長さ4の軸と長さ3の軸が入れ替わり、`(2, 3, 4)` が `(2, 4, 3)` になりました。
+
+同じ shape `(2, 4, 3)` でも、`reshape` と `transpose` では中身が違います。
+
+| 操作 | `[0]` の1行目 | 並び順 |
+|---|---|---|
+| `a.reshape(2, 4, 3)` | `[0, 1, 2]` | 変わらない |
+| `a.transpose(0, 2, 1)` | `[0, 4, 8]` | 変わる |
+
+> **手計算② 要素はどこへ動くか**
+>
+> 手計算①の `a` について、`b = a.transpose(0, 2, 1)` の shape は何か。`a[1, 2, 3]` と同じ値は、`b` のどの位置にあるか。
+>
+> 答え：shape は **(2, 4, 3)**。`b[i, j, k] = a[i, k, j]` なので、`a[1, 2, 3]` は `b[1, 3, 2]` にあり、どちらも 23 です。
+
+> **うまくいかないとき：reshape と transpose を取り違えた**
+>
+> 形（shape）が合っていてもエラーは出ません。画像が崩れる、精度が上がらない、といった形で気づくことになります。迷ったら、`np.arange(24)` のような小さな配列で、両方を `print` して確かめてください。
+
+> **コラム：コピーは作られない**
+>
+> `reshape` も `transpose` も、元の配列のデータをコピーせず、「見え方」だけを変えます（ビューと呼びます）。このため、変形後の配列を書き換えると、元の配列も変わります。
+
+### ステップ 5：axis を指定した sum・mean と、ブロードキャスト（目安 40分）
+
+- **できること**：`axis` を指定して、決まった方向に合計や平均を取れる。形の違う配列どうしの計算の意味を説明できる。
+- **学ぶこと**：`sum(axis=…)`、`mean(axis=…, keepdims=True)`、ブロードキャスト。
+- **できたかの確認**：`a.sum(axis=0)` の shape を、実行前に答えられる。
+
+`axis` は、「縮める軸」を指定します。その軸の方向に足し合わせて、軸が1本消えます。
+
+```python
+a = np.arange(24).reshape(2, 3, 4)
+print(a.sum(axis=0).shape)     # (3, 4)   2枚を足し合わせて1枚に
+print(a.sum(axis=2))           # [[ 6 22 38]
+                               #  [54 70 86]]   行ごとの合計 (2, 3)
+print(a.mean(axis=(0, 1)))     # [10. 11. 12. 13.]   列ごとの平均 (4,)
+```
+
+`keepdims=True` を付けると、縮めた軸が長さ1のまま残ります。これが次のブロードキャストで役立ちます。
+
+**ブロードキャスト**は、形の違う配列を、自動で引き伸ばして計算する仕組みです。軸を後ろから見て、長さが同じか、どちらかが1ならば計算できます。
+
+```python
+x = np.arange(6).reshape(2, 3)            # (2, 3)
+bias = np.array([10, 20, 30])             # (3,)  → (1, 3) とみなされ、2行へ引き伸ばされる
+print(x + bias)
+# [[10 21 32]
+#  [13 24 35]]
+```
+
+画像や脈波の「標準化」でも、ブロードキャストを使います。チャンネルごとに平均を引き、標準偏差で割る処理です。
+
+```python
+mean = X.mean(axis=(0, 2), keepdims=True)    # (N, C, L) → (1, C, 1)
+std  = X.std(axis=(0, 2), keepdims=True)
+Xn   = (X - mean) / std                      # (N, C, L) の各チャンネルが平均0・標準偏差1に
+```
+
+> **ポイント：keepdims を付けると形が合う**
+>
+> `keepdims=True` なしだと `mean` の shape は `(C,)` になり、`(N, C, L)` から引くと軸の対応がずれます。`(1, C, 1)` にしておけば、引き伸ばす方向が正しく伝わります。
+
+## 第3章 src/basics.py を実装する
+
+ここからは自分で手を動かします。`src/basics.py` に、`raise NotImplementedError` と書かれた関数が3つあります。順に埋めてください。**まず自分で書いてから**、各ステップの「考え方」と「完成コード」を開きます。
+
+### ステップ 6：flat_to_image で、1列を画像の形に直す（目安 30分）
+
+- **できること**：`(N, D)` の配列を `(B, C, H, W)` に直す関数を書ける。
+- **できたかの確認**：`flat_to_image(x, 1, 28, 28)` が `(64, 1, 28, 28)` を返し、`img[3, 0, 5]` が元の `x[3, 140:168]` と一致する。
+
+求められている関数は次のとおりです。
+
+```python
+def flat_to_image(x, channels, height, width):
+    """(N, D) を (B, C, H, W) に変形する。D = C × H × W。"""
+```
+
+<details><summary>考え方（先に自分で考えてから開く）</summary>
+
+入力は `(N, D)` で、`D = C × H × W` です。つまり、1列に並んだ784個を、`C=1`・`H=28`・`W=28` に区切り直す問題です。並び順を変えたくないので、`reshape` を使います。先頭の軸 `N` は、そのまま `B` として残します。
+
+</details>
+
+<details><summary>完成コード（模範解答）</summary>
+
+```python
+def flat_to_image(x, channels, height, width):
+    return x.reshape(x.shape[0], channels, height, width)   # (N, D) -> (N, C, H, W)
+```
+
+</details>
+
+テストでは、`img[3, 0, 5]`（4枚目の6行目）が、元の `x[3, 5*28 : 6*28]` と一致するかを調べます。784個が「行ごとに」並んでいることの確認です。
+
+### ステップ 7：to_channels_last で、軸を入れ替える（目安 30分）
+
+- **できること**：`(B, C, H, W)` を `(B, H, W, C)` に入れ替える関数を書ける。
+- **できたかの確認**：`to_channels_last(img)` が `(64, 28, 28, 1)` を返し、`np.moveaxis(img, 1, -1)` と一致する。
+- **つまずきポイント**：`transpose` の引数は、「新しい並びの軸が、元の何番目か」です。`(0, 2, 3, 1)` と書きます。
+
+画像ライブラリ（Matplotlib など）は、チャンネルが最後の `(H, W, C)` を前提にしていることが多くあります。一方 PyTorch はチャンネルが先の `(C, H, W)` を使います。この2つを行き来する関数です。
+
+```python
+def to_channels_last(x):
+    """(B, C, H, W) を (B, H, W, C) に軸を入れ替える（並び順が変わる）。"""
+```
+
+<details><summary>考え方（先に自分で考えてから開く）</summary>
+
+軸の位置は `B=0`・`C=1`・`H=2`・`W=3` です。新しい並び `(B, H, W, C)` を、元の番号で書くと `(0, 2, 3, 1)` です。軸を入れ替えたいので、`transpose` を使います。`reshape` では代わりになりません。`reshape` だと、`C` と `H, W` の中身が混ざってしまいます。
+
+</details>
+
+<details><summary>完成コード（模範解答）</summary>
+
+```python
+def to_channels_last(x):
+    return x.transpose(0, 2, 3, 1)   # (B, C, H, W) -> (B, H, W, C)
+```
+
+</details>
+
+### ステップ 8：window_1d で、時系列を窓に切る（目安 60分）
+
+- **できること**：`(N, C, L)` の時系列を、長さ `window` の窓に分けて `(N, L/window, window×C)` にできる。
+- **できたかの確認**：`window_1d(x, 16)` が `(5, 16, 32)` を返し、`w[0, 3, 7*2+1] == x[0, 1, 3*16+7]` が成り立つ。
+- **つまずきポイント**：3つの手順（reshape → transpose → reshape）の順番を変えると、窓の中の並びが崩れます。
+
+この関数は、ステップ 3〜4 で学んだ `reshape` と `transpose` を組み合わせます。Phase 8 と 13 の「Patchify（画像や波形を小片に切る処理）」の予習です。
+
+```python
+def window_1d(x, window):
+    """(N, C, L) を (N, L/window, window×C) に変形する。"""
+```
+
+手順は、次の3段です。例として `x` が `(N, 2, 256)`、`window=16` の場合で考えます。
+
+| 段 | 操作 | 形 | 意味 |
+|---|---|---|---|
+| ① | `reshape` | `(N, 2, 16, 16)` | 長さ256の時間軸を、「16個の窓 × 窓の長さ16」に区切る |
+| ② | `transpose` | `(N, 16, 16, 2)` | チャンネルを最後に回す。窓の中が「時刻ごとに全チャンネル」の並びになる |
+| ③ | `reshape` | `(N, 16, 32)` | 最後の2軸（時刻16 × チャンネル2）を1列につなぐ |
+
+<details><summary>考え方（先に自分で考えてから開く）</summary>
+
+まず、時間軸 `L` を `(窓の数, 窓の長さ)` に区切ります（`reshape`）。次に、チャンネルを最後の軸に移します（`transpose`）。こうすると、最後の2軸が `(窓の長さ, チャンネル)` になり、「時刻0のチャンネル0・時刻0のチャンネル1・時刻1のチャンネル0、…」と並びます。最後に、この2軸を `reshape` でつなげます。
+
+`reshape` を先にすると、軸が壊れます。必ず「区切る → 入れ替える → つなぐ」の順です。
+
+</details>
+
+<details><summary>完成コード（模範解答）</summary>
+
+```python
+def window_1d(x, window):
+    n, c, l = x.shape
+    x = x.reshape(n, c, l // window, window)    # (N, C, n, w)
+    x = x.transpose(0, 2, 3, 1)                 # (N, n, w, C)
+    return x.reshape(n, l // window, window * c)  # (N, n, w*C)
+```
+
+</details>
+
+### ステップ 9：テストを実行して確かめる（目安 20分）
+
+- **できること**：pytest の結果（PASSED・FAILED・SKIPPED）を読み、次に何をすればよいか決められる。
+- **できたかの確認**：`uv run pytest tests/test_phase01.py -v` で4件がすべて `PASSED` になる。
+
+実装したら、ターミナルで次を実行します。
+
+```powershell
+uv run pytest tests/test_phase01.py -v
+```
+
+テストは4件あります。
+
+| テスト | 調べること |
+|---|---|
+| `test_flat_to_image` | shape が `(64, 1, 28, 28)`。画素が行ごとに並ぶ |
+| `test_channels_last_matches_moveaxis` | `np.moveaxis` と同じ結果になる |
+| `test_full_pipeline` | `(64, 784)` から `(64, 28, 28, 1)` までの全体が正しい |
+| `test_window_1d` | shape が `(5, 16, 32)`。窓の中の並びが正しい |
+
+> **期待される出力**
+>
+> ```text
+> tests/test_phase01.py::test_flat_to_image PASSED
+> tests/test_phase01.py::test_channels_last_matches_moveaxis PASSED
+> tests/test_phase01.py::test_full_pipeline PASSED
+> tests/test_phase01.py::test_window_1d PASSED
+> ```
+
+> **うまくいかないとき：結果の読み方**
+>
+> - **FAILED**（未実装のとき）：`NotImplementedError` が出ます。ファイルを指定して実行すると、未実装の関数は FAILED になります。テスト自体が動いている証拠です。
+> - **FAILED**（実装したのに）：エラーの `assert` の行を読み、どの shape・どの値が違うかを `print` で確かめます。
+> - **SKIPPED**：全体（`uv run pytest`）を流したとき、まだ着手していない Phase のテストは SKIPPED になります。気にしなくてかまいません。
+> - **ModuleNotFoundError: No module named 'src'**：ノートブックの先頭の共通セットアップのセルを実行したか確認します。
+
+## 第4章 時系列課題 rppg_v1
+
+Phase 1 から、「脈波」という1つのデータを使い回します。ここでは、まずデータの形を見て、窓に切る練習をします。
+
+### ステップ 10：rPPG とデータの形を知る（目安 30分）
+
+- **できること**：`rppg_v1` の `X`・`Y` の shape の意味を、説明できる。
+- **できたかの確認**：`d["X"].shape` が `(6000, 2, 256)`、`d["Y"].shape` が `(6000, 1, 256)` と表示され、各軸の意味を言える。
+
+> **コラム：rPPG とは**
+>
+> 心臓が拍動するたびに、顔の皮膚の血液量がわずかに変わります。その結果、カメラ映像の色（主に緑成分）がごく小さく揺れます。この揺れを時系列として取り出したものが rPPG（remote photoplethysmography、非接触の脈波）です。実際には、頭の動きや照明の変化が、脈波の何倍もの大きさで重なります。「汚れた信号から、きれいな脈波を取り戻す」のが、このリポジトリの裏のテーマです。
+
+`rppg_v1` は、生理学的な成り立ちに沿って合成したデータです。きれいな脈波・心拍数・ノイズの種類がすべて分かっているので、結果が正しいかを数値で確かめられます。
+
+| 名前 | shape | 中身 |
+|---|---|---|
+| `X` | `(6000, 2, 256)` | 観測した信号。チャンネル0が脈波＋ノイズ、チャンネル1が頭の動き |
+| `Y` | `(6000, 1, 256)` | 正解のきれいな脈波 |
+| `cls` | `(6000,)` | ノイズの種類。0＝静止、1＝頭部の動き、2＝照明変化 |
+| `hr` | `(6000,)` | 心拍数 [bpm] |
+
+256点は、32 Hz（1秒に32点）で8秒間です。つまり第3軸 `L=256` が「時間」、第2軸 `C=2` が「チャンネル」、第1軸 `N=6000` が「サンプルの本数」です。ステップ 1 の読み方が、そのまま使えます。
+
+ノートブックでは、次のセルでデータを作って読み込みます。初回だけ生成され、2回目以降は「作り直しません」と表示されます。
+
+```python
+from src.rppg_data import build_rppg_v1, load_rppg_v1, CLASS_NAMES, FS
+
+build_rppg_v1()
+d = load_rppg_v1()
+print({k: (tuple(v.shape) if hasattr(v, "shape") else v) for k, v in d.items()})
+```
+
+### ステップ 11：描く・窓に切る・標準化する・心拍数を記録する（目安 60分）
+
+- **できること**：ノートブックの時系列課題（5つ）を、1つずつ解ける。
+- **できたかの確認**：上下3段の図が描け、`window_1d` の結果が `(N, 16, 32)`、平均と標準偏差が保存済みの値と `np.allclose` で一致し、クラス別の平均心拍数を記録できる。
+
+ノートブックの「時系列課題」を、次の順で進めます。
+
+> **やること：時系列課題の5つの手順**
+>
+> 1. `build_rppg_v1()` でデータを作る。
+> 2. クラスごとに3本ずつ、観測信号（`X[:, 0]`）・正解の脈波（`Y[:, 0]`）・頭の動き（`X[:, 1]`）を、上下3段に描く。クラス c の番号は `(d["cls"] == c).nonzero()[:3, 0]` で取れる。
+> 3. `window_1d(X, 16)` で `(N, 2, 256)` を `(N, 16, 32)` に変形し、shape を確かめる。
+> 4. 訓練データ（先頭の `n_test` 本より後ろ）のチャンネルごとの平均と標準偏差を、`axis` の指定で計算する。保存済みの `d["x_mean"]`・`d["x_std"]` と `np.allclose` で比べる。
+> 5. クラス別の平均心拍数を計算し、`rppg_scoreboard.md` に1行記録する。
+
+手順3の窓分割は、図 3-1 で確かめられます。256点を長さ16の窓に切ると窓が16個でき、1つの窓には時刻16個 × チャンネル2＝32個の数が入る、という流れです。
+
+手順4では、ステップ 5 の `keepdims=True` の考え方がそのまま使えます。
+
+```python
+n_test = d["n_test"]
+Xtr = d["X"][n_test:].numpy()                   # 訓練データだけ (4800, 2, 256)
+mean = Xtr.mean(axis=(0, 2), keepdims=True)     # (1, 2, 1)
+std  = Xtr.std(axis=(0, 2), keepdims=True)
+print(np.allclose(mean, d["x_mean"].numpy(), atol=1e-4), np.allclose(std, d["x_std"].numpy(), atol=1e-4))
+```
+
+> **ポイント：標準偏差の計算のずれ**
+>
+> NumPy の `std` は母集団の標準偏差（n で割る）、PyTorch の `std` は標本標準偏差（n−1 で割る）が既定です。4800×256 個もあれば差は小さいので、`np.allclose` に許容の幅（`atol`）を付けて比べます。
+
+手順5の結果は、どのクラスもほぼ同じになるはずです。心拍数は、どのクラスでも 50〜110 bpm の一様な分布から選んでいるので、平均は80 bpm 前後です。「ノイズの種類」は、心拍数では見分けられません。この性質は、Phase 3 の分類課題で問題になります。
+
+## 第5章 つまずきとおさらい
+
+### 章末のおさらい
+
+- **説明**：`reshape` と `transpose` の違いを、「並び順が変わるか」という言葉を使って説明してください。
+- **計算**：形が `(4, 5, 6)` の配列に `transpose(2, 0, 1)` を適用すると、shape は何になるでしょうか。（答え：`(6, 4, 5)`）
+- **計算**：`(32, 3, 64, 64)` の画像を `(B, H, W, C)` にするには、`transpose` の引数をどう書きますか。（答え：`(0, 2, 3, 1)`）
+- **説明**：`X.mean(axis=(0, 2))` と `X.mean(axis=(0, 2), keepdims=True)` で、結果の shape はどう違いますか。なぜ後者のほうが標準化に向いているのでしょうか。（答え：`(C,)` と `(1, C, 1)`。後者は元の `(N, C, L)` とブロードキャストで直接計算できるから）
+- **実装**：`window_1d` を使わずに、`np.stack` とスライスだけで同じ結果を作ってみてください。結果が `window_1d` と一致するか、`np.array_equal` で確かめましょう。
+
+### よくあるつまずき
+
+| 症状 | 原因と対処 |
+|---|---|
+| shape は合っているのに、画像が崩れる | `reshape` で軸を入れ替えようとしていないか確認する。軸を入れ替えるのは `transpose` |
+| `transpose` の結果が予想と違う | 引数は「新しい軸が、元の何番目か」。小さな配列で `print` して確かめる |
+| `ValueError: cannot reshape array` | 要素の総数が合っていない。`size` と、新しい shape の積が同じか確認する |
+| 平均を引いたら形のエラーが出る | `keepdims=True` を付け、`(1, C, 1)` の形にする |
+| `NameError: name 'np' is not defined` | ノートブックの先頭の共通セットアップのセルを実行していない |
+
+進め方の原則は、ロードマップと同じです。写経（書き写し）は1回まで、2回目は何も見ずに書き直してください。1つの Phase に想定の2倍以上かかったら、ロードマップの付録 A を確認してから先へ進みます。
+
+> **やること：Phase 1 を終える前に**
+>
+> 1. `uv run pytest tests/test_phase01.py -v` の4件が `PASSED` になっていることを確かめる。
+> 2. `uv run pytest -m "not slow"` で、過去の Phase を壊していないことを確かめる。
+> 3. クラス別の平均心拍数を、`rppg_scoreboard.md` に1行追記する。
+> 4. ロードマップ（`docs/roadmap.html`）の Phase 1 の完了チェックを付ける。
+
+次は Phase 2「Tensor と自動微分」です。この Phase で覚えた shape の読み方が、`backward()` の中身を理解するときの前提になります。
+</script>
+
+<script>
+window.MathJax={tex:{inlineMath:[]},svg:{fontCache:"global"},
+  startup:{typeset:false,ready(){MathJax.startup.defaultReady();window.__mj=true;window.__typeset&&window.__typeset();}}};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/powershell.min.js"></script>
+<script type="application/json" id="mathsvg">{}</script>
+
+<script>
+(function(){
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* external.js — diagram-design・anatomy の図をページに組み込む実行時の部品（motion-visual-handbook）
+ * ページのメインスクリプトで、図の登録（F[...]）より前に貼る。前提：embed.mjs が出した <template id="ext-…"> が、このスクリプトより前（<body> の先頭）にあること。
+ *
+ *   F["節id"]=[{t:"主張のタイトル",cap:"読み方",ext:"mortar",html:()=>extFig("mortar")}];
+ *
+ * - extFig(id)：<template id="ext-id"> の中身を複製して返す。テンプレートが無ければ「図が見つからない」旨の枠を返す（ページは壊さない）。
+ * - 図の挿入処理は、f.ext があれば figure に class "ext-fig" を付けること（テンプレートの place() で対応済み）。
+ *   ext-fig の図には、handbook の自動モーション（矢印の粒・なぞり点・順次点灯）と文字の書体の上書きを掛けない。
+ * - テーマの橋渡し：ページの実効テーマ（:root の data-theme か prefers-color-scheme）を、anatomy の iframe へ送る。
+ * - 高さの橋渡し：anatomy の iframe が知らせてくる高さで iframe の高さを合わせる。
+ */
+const extFig = (id) => {
+  const t = document.getElementById("ext-" + id);
+  if (!t) { const d = document.createElement("div"); d.className = "ext-missing"; d.textContent = "図「" + id + "」が見つかりません（embed.mjs の出力を貼り忘れていないか確認）"; return d; }
+  return t.content.cloneNode(true).firstElementChild;
+};
+(() => {
+  const dark = matchMedia("(prefers-color-scheme: dark)");
+  const themeOf = () => document.documentElement.dataset.theme || (dark.matches ? "dark" : "light");
+  const send = (f) => { try { f.contentWindow.postMessage({ type: "ext-theme", theme: themeOf(), vh: innerHeight }, "*"); } catch (_) {} };   // vh：中の図が画面に収まる高さを決めるのに使う（fit.js）
+  const all = () => document.querySelectorAll(".ext-anatomy iframe").forEach(send);
+  document.addEventListener("load", (e) => { if (e.target.matches && e.target.matches(".ext-anatomy iframe")) send(e.target); }, true);
+  dark.addEventListener("change", all);
+  let rz = 0; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(all, 200); });
+  new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  addEventListener("message", (e) => {
+    const d = e.data || {};
+    if (d.type !== "ext-height" || !(d.h > 0)) return;
+    document.querySelectorAll(".ext-anatomy iframe").forEach((f) => { if (f.contentWindow === e.source) { f.style.height = Math.min(d.h, 1400) + "px"; if (!f.dataset.themed) { f.dataset.themed = "1"; send(f); } } });
+  });
+})();
+
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
+/* ===== 文書の型（PROFILE）とヒーローの情報（META）。scripts/build.mjs が埋める ===== */
+const META={"profile":"tutorial","style":"敬体","reader":"Python の変数・リスト・関数は分かるが、NumPy とテンソルは初めての人（用語は初出で補う）","title":"NumPy 配列操作 入門（dl-roadmap Phase 1 解説テキスト）","label":"解説テキスト ・ dl-roadmap Phase 1 ・ 2026年11月","pre":"PyTorch の基礎から拡散モデル完全ロードマップ","arch":"形（shape）を読めれば、","archAccent":"後の全 Phase が読める","lead":"Phase 1 は、多次元配列の「形」を自由に変えられるようになる最初の関門です。数字を並べた箱の大きさ（shape）、区切り直す reshape、軸を入れ替える transpose の3つを、小さな例を触りながら身につけます。最後は src/basics.py の3関数を実装し、脈波データの窓分割まで進みます。","layout":"wide","toc":"right","figside":"auto","docId":"p1-e5211f"}, PROFILE={"name":"ハンズオン・チュートリアル","teaching":true,"titleWords":["ハンズオン","チュートリアル","入門","やってみる"],"item":{"word":"ステップ","tag":"STEP","dur":"目安"},"progress":true,"fields":{"goal":"できること","check":"できたかの確認","checkTitle":"できたかの確認：この結果になれば次へ"},"quiz":{"match":"確認問題$|おさらい$","label":"おさらい"},"answerSummary":"期待される出力を見る","callouts":{"期待される出力":"check","うまくいかないとき":"warn","ポイント":"note"},"sections":[{"match":"^準備|^はじめに","id":"prepare","kind":"guide","lab":"準備","k":"準備"},{"match":"^次に読む|^発展","id":"next","lab":"次へ","k":"次へ"}]};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+(function hero(){const h=$("#hero");if(!h)return;
+  h.style.gridTemplateColumns="minmax(0,1fr)";h.style.gridTemplateAreas='"title" "text"';
+  h.innerHTML=`<div class="hero-title"><div class="label">${esc(META.label)}</div><h1>${META.pre?`<span class="pre">${esc(META.pre)}</span>`:""}<span class="main">${esc(META.title)}</span>${META.arch?`<span class="arch">${esc(META.arch)}${META.archAccent?` ／ <span>${esc(META.archAccent)}</span>`:""}</span>`:""}</h1></div>
+  <div class="hero-text">${META.lead?`<p class="lead">${esc(META.lead)}</p>`:""}${META.reader?`<p class="reader"><span>読み手</span>${esc(META.reader)}</p>`:""}</div>`;})();
+
+/* ===== hero monitor: reverse diffusion restoring an rppg_v1-like pulse ===== */
+(function monitor(){
+  if(!$("#mon"))return;
+  const cv=$("#mon"),ctx=cv.getContext("2d"),N=256,FS=32;
+  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+  const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+  const smooth=(x,s)=>{const r=Math.ceil(3*s),k=[];let sum=0;for(let i=-r;i<=r;i++){const w=Math.exp(-.5*(i/s)**2);k.push(w);sum+=w}
+    return x.map((_,i)=>{let a=0;for(let j=-r;j<=r;j++){const q=i+j;if(q>=0&&q<x.length)a+=x[q]*k[j+r]}return a/sum})};
+  const clean=new Float32Array(N),obs=new Float32Array(N);let motion=new Array(N).fill(0);
+  { const hr=72,rr=.25;let ph=.3;
+    for(let i=0;i<N;i++){const t=i/FS,resp=Math.sin(2*Math.PI*rr*t+.6);ph=(ph+(hr+3*resp)/60/FS)%1;
+      const p=Math.exp(-((ph-.18)**2)/(2*.06*.06))+.45*Math.exp(-((ph-.45)**2)/(2*.09*.09));clean[i]=p*(1+.1*resp)+.15*resp;}
+    const sway=smooth(Array.from({length:N},gauss),12).map(v=>v*6);const jerk=new Array(N).fill(0);jerk[150]=3.2;
+    const j2=smooth(jerk,2).map(v=>v*4);motion=sway.map((v,i)=>v+j2[i]);
+    for(let i=0;i<N;i++)obs[i]=clean[i]+.9*motion[i]+.05*gauss();
+  }
+  const norm=a=>{let m=0,s=0;for(const v of a)m+=v;m/=a.length;for(const v of a)s+=(v-m)**2;s=Math.sqrt(s/a.length)||1;return Array.from(a,v=>(v-m)/s)};
+  const cN=norm(clean),oN=norm(obs),mN=norm(motion);
+  let eps=new Float32Array(N);const reseed=()=>{for(let i=0;i<N;i++)eps[i]=gauss()};reseed();
+  const f=s=>Math.cos(((s+.008)/1.008)*Math.PI/2)**2, ab=s=>f(s)/f(0);
+  let col={};
+  const readCol=()=>{const cs=getComputedStyle(document.documentElement);["--wine","--navy","--muted","--grid","--grid-major","--rule"].forEach(k=>col[k]=cs.getPropertyValue(k).trim());};
+  readCol();
+  let w=0,h=0;
+  const size=()=>{const dpr=Math.min(2,window.devicePixelRatio||1);w=cv.clientWidth;h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);};
+  const tEl=$("#mon-t"),sEl=$("#mon-state");
+  const line=(arr,y0,amp,color,lw,alpha)=>{ctx.beginPath();for(let i=0;i<N;i++){const x=14+(w-28)*i/(N-1),y=y0-arr[i]*amp;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+    ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.lineJoin="round";ctx.stroke();ctx.globalAlpha=1;};
+  function draw(s){
+    ctx.clearRect(0,0,w,h);
+    for(let x=14;x<w;x+=12){ctx.fillStyle=((x-14)%60===0)?col["--grid-major"]:col["--grid"];ctx.fillRect(x,8,1,h-16);}
+    for(let y=8;y<h-8;y+=12){ctx.fillStyle=((y-8)%60===0)?col["--grid-major"]:col["--grid"];ctx.fillRect(14,y,w-28,1);}
+    const a=ab(s),sa=Math.sqrt(a),sn=Math.sqrt(1-a);
+    line(oN,h*.38,h*.068,col["--muted"],1.2,.55);
+    const xt=cN.map((v,i)=>sa*v+sn*eps[i]);
+    line(xt,h*.38,h*.068,col["--wine"],2,1);
+    line(mN,h*.82,h*.04,col["--navy"],1.3,.85);
+    tEl.textContent=`t = ${String(Math.round(s*999)).padStart(3," ")} · ᾱ = ${a.toFixed(3)}`;
+  }
+  const refresh=()=>{readCol();draw(cur)};let cur=reduce?0:1;
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",refresh);
+  new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+  new ResizeObserver(()=>{size();draw(cur)}).observe(cv);size();
+  if(reduce){draw(0);sEl.textContent="復元済み";return;}
+  const DEN=6200,HOLD=2200,REN=1600,CYC=DEN+HOLD+REN;let start=performance.now(),cyc=0,visible=true;
+  new IntersectionObserver(es=>{visible=es[0].isIntersecting}).observe(cv);
+  (function loop(now){
+    if(visible){const e=(now-start)%CYC,n=Math.floor((now-start)/CYC);if(n!==cyc){cyc=n;reseed();}
+      if(e<DEN){cur=Math.pow(1-e/DEN,1.2);sEl.textContent="逆拡散で復元中";}
+      else if(e<DEN+HOLD){cur=0;sEl.textContent="復元完了（x₀）";}
+      else{cur=(e-DEN-HOLD)/REN;sEl.textContent="順拡散でノイズを加える";}
+      draw(cur);}
+    requestAnimationFrame(loop);
+  })(start);
+})();
+
+/* ===== phrase-based line breaking fallback ===== */
+const autoPhrase=window.CSS&&CSS.supports&&CSS.supports("word-break","auto-phrase");
+function phraseWrap(root){
+  if(autoPhrase||!("Segmenter" in Intl))return;
+  $("#page").classList.add("no-ap");
+  const seg=new Intl.Segmenter("ja",{granularity:"word"});
+  const content=/^[\p{Script=Han}\p{Script=Katakana}A-Za-z0-9（「『【〈《(\[]/u;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
+    const p=n.parentElement;if(!p||p.closest("pre,code,.math,svg,script,style,mjx-container,button"))return NodeFilter.FILTER_REJECT;
+    return /[぀-ヿ一-鿿]/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;}});
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(n=>{
+    const parts=[...seg.segment(n.nodeValue)].map(s=>s.segment);if(parts.length<2)return;
+    const frag=document.createDocumentFragment();let buf="";
+    parts.forEach((p,i)=>{
+      if(i>0&&content.test(p)&&!/[（「『【〈《(\[]$/.test(buf)&&!/^[A-Za-z0-9]/.test(p)&&buf){frag.append(buf,document.createElement("wbr"));buf="";}
+      buf+=p;});
+    frag.append(buf);n.replaceWith(frag);
+  });
+}
+
+/* ===== render manual ===== */
+const content=$("#content");
+if(!window.marked){content.innerHTML='<p class="boot">本文を表示するライブラリを読み込めませんでした。ページを再読み込みしてください。</p>';return;}
+content.innerHTML=marked.parse($("#md").textContent,{gfm:true});
+
+// 数式：組み立てのときに SVG にしてあればそれを置く。無いものだけ、外部の配信（MathJax）で組む
+const MSVG=(()=>{try{return JSON.parse(document.getElementById("mathsvg").textContent)}catch(_){return {}}})();
+$$("pre>code.language-latex",content).forEach(c=>{const d=el("div","math");const tex=c.textContent.trim();d.dataset.tex=tex;
+  if(MSVG[tex]){d.innerHTML=MSVG[tex];d.classList.add("pre");d.setAttribute("role","img");d.setAttribute("aria-label",tex);}else d.textContent="\\["+tex+"\\]";c.parentElement.replaceWith(d);});
+if($$(".math:not(.pre)",content).length){const sc=document.createElement("script");sc.async=true;sc.src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js";document.head.appendChild(sc);}
+$$("pre>code",content).forEach(code=>{
+  const m=(code.className.match(/language-(\w+)/)||[])[1]||"text";
+  if(m==="toml")code.className="language-ini";
+  if(window.hljs&&m!=="text"){try{hljs.highlightElement(code)}catch(e){}}
+  const pre=code.parentElement,fig=el("figure","code"),bar=el("div","code-bar",`<span>${m}</span>`),btn=el("button","copy","コピー");btn.type="button";
+  btn.addEventListener("click",()=>{
+    const done=()=>{btn.textContent="コピーしました";btn.classList.add("ok");setTimeout(()=>{btn.textContent="コピー";btn.classList.remove("ok")},1600)};
+    const fallback=()=>{const r=document.createRange();r.selectNodeContents(code);const s=getSelection();s.removeAllRanges();s.addRange(r);btn.textContent="選択しました（Ctrl+C）";};
+    try{navigator.clipboard.writeText(code.textContent).then(done,fallback)}catch(e){fallback()}
+  });
+  bar.appendChild(btn);pre.replaceWith(fig);fig.append(bar,pre);
+});
+$$("table",content).forEach(t=>{const w=el("div","table-wrap");t.replaceWith(w);w.appendChild(t);});
+
+// sections
+const kids=[...content.children];content.innerHTML="";
+const sections=[];let cur=null;
+kids.forEach(n=>{if(n.tagName==="H2"){cur={h2:n,nodes:[]};sections.push(cur);}else if(cur)cur.nodes.push(n);});
+const info=(t,idx)=>{
+  let m=t.match(/^第(\d+)章\s*(.+)$/);
+  if(m){const p=m[2].match(/^(.*)（([^（）]*)）$/)||[0,m[2],""];return{id:"ch"+m[1],kind:"chapter",lab:`第${m[1]}章`,title:p[1],sub:p[2],k:`第${m[1]}章`,short:p[1]};}
+  for(const r of (PROFILE.sections||[])){if(new RegExp(r.match).test(t)){const title=r.strip?t.replace(new RegExp(r.strip),""):t;const same=(!!r.k&&title.startsWith(r.k))||title===(r.lab||"");return{id:r.id,kind:r.kind||"base",lab:same?"":r.lab||"",title,sub:r.sub||"",k:same?"":r.k||"",short:r.short||title};}}
+  return{id:"s"+idx,kind:"base",lab:"",title:t,k:"",short:t};
+};
+const ITEM=PROFILE.item||{word:"Phase",tag:"PHASE",dur:"目安"};
+const ITEM_RE=new RegExp("^"+ITEM.word+"\\s*(\\d+)[：:]\\s*(.+?)(?:（"+(ITEM.dur||"目安")+"\\s*(.+?)）)?$");
+const phases=[];
+sections.forEach(s=>{
+  const inf=info(s.h2.textContent.trim(),sections.indexOf(s));s.info=inf;
+  const sec=el("section","sec "+inf.kind);sec.id=inf.id;
+  const head=el("header","sec-head reveal");
+  head.innerHTML=`<div class="label">${inf.lab}</div>`;
+  const h2=el("h2");h2.textContent=inf.title;if(inf.sub){const sm=el("small");sm.textContent=inf.sub;h2.appendChild(sm);}
+  head.appendChild(h2);head.appendChild(el("div","rule"));sec.appendChild(head);
+  let box=sec;
+  s.nodes.forEach(n=>{
+    if(n.tagName==="H3"){
+      const t=n.textContent.trim(),m=t.match(ITEM_RE);
+      if(m){
+        const no=+m[1],art=el("article","phase");art.id="phase-"+no;
+        const hd=el("div","phase-head reveal");
+        hd.innerHTML=`<div class="phase-no"><small>${esc(ITEM.tag||ITEM.word)}</small><b>${no}</b></div>`;
+        const tt=el("div");const h3=el("h3");h3.textContent=m[2];tt.appendChild(h3);
+        const SIG=ITEM.signal&&m[3]&&ITEM.signal[m[3].trim()];
+        if(SIG)tt.insertAdjacentHTML("beforeend",`<span class="sig sig-${SIG}">${esc(m[3].trim())}</span>`);
+        else if(m[3])tt.insertAdjacentHTML("beforeend",`<span class="dur">${esc(ITEM.dur||"目安")} ${esc(m[3])}</span>`);
+        hd.append(tt);if(PROFILE.progress){const b=el("button","done-btn","完了");b.type="button";b.dataset.phase=no;b.setAttribute("aria-pressed","false");b.setAttribute("aria-label",`${ITEM.word} ${no} を完了にする`);hd.append(b);}art.appendChild(hd);sec.appendChild(art);box=art;phases.push({no,title:m[2],sec:inf.id,sig:SIG||"",sigText:SIG?m[3].trim():""});return;
+      }
+      if(PROFILE.quiz!==null&&new RegExp((PROFILE.quiz&&PROFILE.quiz.match)||"確認問題$").test(t)){const q=el("div","quiz reveal");q.innerHTML=`<span class="label">${esc((PROFILE.quiz&&PROFILE.quiz.label)||"章末の確認問題")}</span>`;sec.appendChild(q);q.appendChild(n);box=q;return;}
+      box=sec;sec.appendChild(n);return;
+    }
+    box.appendChild(n);
+  });
+  content.appendChild(sec);
+});
+
+// fields in phases; pull クリア条件 out into a 確認 box
+const checkBoxes=new Map();
+$$(".phase>ul",content).forEach(ul=>{
+  const items=[...ul.children];
+  if(!items.length||!items.every(li=>li.firstElementChild&&li.firstElementChild.tagName==="STRONG"&&li.firstChild===li.firstElementChild))return;
+  ul.className="fields reveal";
+  items.forEach(li=>{
+    const st=li.firstElementChild,lab=st.textContent.trim();st.remove();
+    const val=el("div","val");while(li.firstChild)val.appendChild(li.firstChild);
+    const first=val.firstChild;if(first&&first.nodeType===3)first.textContent=first.textContent.replace(/^\s*[：:]\s*/,"");
+    const CHK=PROFILE.fields&&("check" in PROFILE.fields)?PROFILE.fields.check:"クリア条件";
+    if(CHK&&lab===CHK){
+      const bx=el("aside","box check reveal");bx.innerHTML=`<div class="box-head"><span class="tag">確認</span><span class="box-title">${esc((PROFILE.fields||{}).checkTitle||"クリア条件：ここまでできたら次へ")}</span></div>`;
+      bx.appendChild(val);li.remove();checkBoxes.set(ul,bx);return;
+    }
+    const l=el("div","lab");l.textContent=lab;li.append(l,val);
+    if(lab===((PROFILE.fields||{}).goal||"ゴール"))li.classList.add("goal");
+  });
+});
+
+// callout blockquotes
+const pulse='<svg class="pulse" viewBox="0 0 52 16" aria-hidden="true"><path d="M0 11 C6 11 7 11 9 11 C11 11 12 2 15 2 C18 2 19 8 21 8 C23 8 24 6 26 6 C28 6 30 11 34 11 C36 11 37 11 39 11 C41 11 42 2 45 2 C48 2 49 8 52 8"/></svg>';
+let stepIdx=0;
+$$("blockquote",content).forEach(bq=>{
+  const p0=bq.firstElementChild;if(!p0||p0.tagName!=="P")return;
+  const st=p0.firstElementChild;if(!st||st.tagName!=="STRONG"||p0.firstChild!==st)return;
+  const raw=st.textContent.trim();
+  const onlyLabel=p0.textContent.trim()===raw;
+  const [kind,...rest]=raw.split("：");const title=rest.join("：");
+  const CO=Object.assign({"確認":"check","注意":"warn","危険":"warn","戻し方":"warn","ポイント":"note","結論":"note","推奨":"note","補足":"column","背景":"column"},PROFILE.callouts||{});
+  const type=kind==="やること"?"steps":kind==="手計算"?"calc":kind==="コラム"?"column":CO[kind]||CO[kind.replace(/（.*$/,"")]||"";
+  const inTrack=!!bq.closest(".sec.track,.sec.final");
+  let bx;
+  if(type==="steps"){
+    bx=el("aside","box steps reveal"+(inTrack?" track":""));
+    const key="rm.steps."+(stepIdx++);
+    bx.innerHTML=`<div class="box-head"><span class="tag">${esc(kind)}</span><span class="box-title">${title||"上から順に進める"}</span><span class="count"></span></div><div class="bar"><i></i></div>`;
+    p0.remove();
+    const ol=bq.querySelector("ol");
+    if(ol){
+      ol.className="stepper";const lis=[...ol.children];let saved={};try{saved=JSON.parse(store.get(key)||"{}")}catch(e){}
+      const upd=()=>{const on=lis.filter(l=>l.classList.contains("on")).length;bx.querySelector(".count").textContent=`${on} / ${lis.length}`;
+        bx.querySelector(".bar i").style.transform=`scaleX(${lis.length?on/lis.length:0})`;};
+      lis.forEach((li,i)=>{
+        const body=el("div","step-body");while(li.firstChild)body.appendChild(li.firstChild);
+        const b=el("button","step-btn",`<span>${i+1}</span>`);b.type="button";b.setAttribute("aria-label",`手順 ${i+1} を完了にする`);
+        li.append(b,body);if(saved[i]){li.classList.add("on");b.setAttribute("aria-pressed","true")}else b.setAttribute("aria-pressed","false");
+        b.addEventListener("click",()=>{const on=li.classList.toggle("on");b.setAttribute("aria-pressed",on);saved[i]=on?1:0;store.set(key,JSON.stringify(saved));upd();});
+      });
+      requestAnimationFrame(upd);
+    }
+  }else if(type==="calc"){
+    bx=el("aside","box calc reveal");bx.innerHTML=`<div class="box-head"><span class="tag">${esc(kind)}</span><span class="box-title">${title}</span></div>`;
+    p0.remove();
+    const ans=[...bq.children].find(c=>c.tagName==="P"&&/^(答え|期待される出力|解答)[：:]/.test(c.textContent.trim()));
+    if(ans){const d=el("details","answer");d.innerHTML=`<summary>${esc(PROFILE.answerSummary||"紙で解いてから答えを見る")}</summary>`;const a=el("div","ans");
+      ans.firstChild.textContent=ans.firstChild.textContent.replace(/^(答え|期待される出力|解答)[：:]\s*/,"");a.appendChild(ans);d.appendChild(a);bq.appendChild(d);}
+  }else if(type==="column"){
+    bx=el("aside","box column reveal");bx.innerHTML=`<div class="box-head"><span class="tag">${kind==="コラム"?"COLUMN":esc(kind)}</span><span class="box-title">${title}</span></div>`;
+    p0.remove();
+  }else if(/^時系列課題/.test(kind)){
+    const data=(kind.match(/（(.+)）/)||[])[1]||"";
+    bx=el("aside","box ts reveal");bx.innerHTML=`<div class="box-head">${pulse}<span class="tag">時系列課題</span><span class="data">${data}</span></div>`;
+    st.remove();if(p0.firstChild&&p0.firstChild.nodeType===3)p0.firstChild.textContent=p0.firstChild.textContent.replace(/^\s*[：:]\s*/,"");
+  }else if(type==="check"||type==="warn"||type==="note"){
+    bx=el("aside","box "+type+" reveal");bx.innerHTML=`<div class="box-head"><span class="tag">${esc(kind)}</span>${title?`<span class="box-title">${title}</span>`:""}</div>`;
+    p0.remove();
+  }else if(kind&&onlyLabel){
+    // 型に無い独自のラベル: ワインの枠にする
+    bx=el("aside","box warn reveal");bx.innerHTML=`<div class="box-head"><span class="tag">${esc(kind)}</span>${title?`<span class="box-title">${title}</span>`:""}</div>`;
+    p0.remove();
+  }else return;
+  while(bq.firstChild)bx.appendChild(bq.firstChild);bq.replaceWith(bx);
+});
+// place 確認 boxes right after the phase's やること box (or after the fields)
+checkBoxes.forEach((bx,ul)=>{const art=ul.closest(".phase");const steps=art&&[...art.children].find(c=>c.classList&&c.classList.contains("steps"));(steps||ul).after(bx);});
+
+// quiz items: tag by kind
+$$(".quiz li",content).forEach(li=>{
+  const st=li.firstElementChild;if(!st||st.tagName!=="STRONG"||li.firstChild!==st)return;
+  const k=st.textContent.trim();st.remove();if(li.firstChild&&li.firstChild.nodeType===3)li.firstChild.textContent=li.firstChild.textContent.replace(/^\s*[：:]\s*/,"");
+  const cls=/導出|計算/.test(k)?"calc":/実験/.test(k)?"lab":"exp";const name=cls==="calc"?"手計算 · "+k:k;
+  const body=el("div");while(li.firstChild)body.appendChild(li.firstChild);
+  const t=el("span","qt "+cls);t.textContent=name;li.append(t,body);
+});
+
+$$(".table-wrap,figure.code,.math",content).forEach(e=>e.classList.add("reveal"));
+
+// task lists
+$$("li>input[type=checkbox]",content).forEach((cb,i)=>{
+  const li=cb.parentElement;li.classList.add("task-list-item");cb.disabled=false;cb.id="task-"+i;
+  const lab=el("label");lab.htmlFor=cb.id;const span=el("span");
+  while(cb.nextSibling)span.appendChild(cb.nextSibling);
+  li.insertBefore(lab,cb);lab.append(cb,span);
+  cb.checked=store.get("rm.task."+i)==="1";
+  cb.addEventListener("change",()=>store.set("rm.task."+i,cb.checked?"1":"0"));
+});
+
+// roadmap
+const slot=$("#roadmap-slot",content);
+if(slot){
+  const nodes=[
+    {id:"ch1",num:"1",n:"基礎構造",p:"Phase 1–5",w:"テンソル・学習ループ",c:0,r:0},
+    {id:"ch2",num:"2",n:"Transformer の部品",p:"Phase 6–8",w:"Attention・ViT",c:1,r:0},
+    {id:"ch3",num:"3",n:"拡散の数学",p:"Phase 9–10",w:"DDPM を2次元の点群で",c:2,r:0},
+    {id:"ch4",num:"4",n:"U-Net 拡散",p:"Phase 11–12",w:"MNIST を生成",c:0,r:1},
+    {id:"ch5",num:"5",n:"DiT",p:"Phase 13–14",w:"AdaLN-Zero・CIFAR-10",c:1,r:1},
+    {id:"ch6",num:"6",n:"Latent・CFG・DDIM",p:"Phase 15–17",w:"潜在空間・条件付き生成",c:2,r:1},
+    {id:"ch7",num:"7",n:"発展",p:"Phase 18–21",w:"Flow・テキスト・LoRA",c:0,r:2},
+    {id:"final",num:"F",n:"最終課題",p:"PPG-DaLiA で検証",w:"時系列トラックの総仕上げ",c:1,r:2,hot:1}];
+  const BW=264,BH=100,cx=c=>40+c*312,ry=r=>70+r*170;
+  const wire=(a,b)=>{const A=nodes[a],B=nodes[b];
+    if(A.r===B.r)return `M${cx(A.c)+BW} ${ry(A.r)+BH/2} H${cx(B.c)}`;
+    const yb=ry(A.r)+BH+35;return `M${cx(A.c)+BW/2} ${ry(A.r)+BH} V${yb} H${cx(B.c)+BW/2} V${ry(B.r)}`;};
+  const links=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7]];
+  let g=links.map(([a,b])=>`<path class="rm-wire" d="${wire(a,b)}"/>`).join("");
+  g+=`<path id="rm-route" class="rm-route" d="${links.map(([a,b])=>wire(a,b)).join(" ")}"/>`;
+  g+=`<text class="rm-note" x="${cx(1)+BW/2}" y="${ry(0)+BH+56}" text-anchor="middle">拡散の仕組みと時間埋め込みを引き継ぐ</text>`;
+  g+=`<text class="rm-note" x="${cx(1)+BW/2}" y="${ry(1)+BH+56}" text-anchor="middle">Phase 17 のモデルを土台に発展させる</text>`;
+  g+=`<text class="rm-lane" x="928" y="56" text-anchor="end">部品をつくる（CPU中心）</text>`;
+  g+=`<text class="rm-lane" x="928" y="226" text-anchor="end">組み合わせて生成する（GPU）</text>`;
+  g+=`<text class="rm-lane" x="928" y="396" text-anchor="end">発展と実データ（GPU）</text>`;
+  nodes.forEach((n,i)=>{
+    g+=`<g class="rm-node${n.hot?" hot":""}" tabindex="0" role="link" data-go="${n.id}" style="animation-delay:${i*90}ms;--k:${i}" aria-label="${n.n}へ移動">
+      <rect x="${cx(n.c)}" y="${ry(n.r)}" width="${BW}" height="${BH}" rx="12"/>
+      <text class="num" x="${cx(n.c)+22}" y="${ry(n.r)+44}">${n.num}</text>
+      <text class="n" x="${cx(n.c)+56}" y="${ry(n.r)+34}">${n.n}</text>
+      <text class="p" x="${cx(n.c)+56}" y="${ry(n.r)+56}">${n.p}</text>
+      <text class="w" x="${cx(n.c)+56}" y="${ry(n.r)+79}">${n.w}</text></g>`;});
+  g+=`<g class="rm-base"><rect x="40" y="534" width="888" height="46" rx="12"/><text x="484" y="562" text-anchor="middle">全Phaseを貫く：時系列トラック（合成 rppg_v1 → 実データ PPG-DaLiA）・自動テスト・FID</text></g>`;
+  if(!reduce)g+=`<circle class="rm-dot" r="4.5"><animateMotion dur="10s" repeatCount="indefinite"><mpath href="#rm-route"/></animateMotion></circle>`;
+  const fig=el("figure","roadmap reveal");
+  fig.innerHTML=`<svg viewBox="0 0 968 604" role="img" aria-label="ロードマップ全体像：部品を作り、組み合わせて生成し、発展と実データへ進む">${g}</svg><figcaption class="rm-cap">各ボックスを押すと、その章へ移動します。第2章の部品は第5・7章の DiT で、第3章の拡散の仕組みは第4章以降と最終課題で再利用します。</figcaption>`;
+  slot.replaceWith(fig);
+  requestAnimationFrame(()=>fig.querySelector("svg").classList.add("rm-anim"));
+  $$(".rm-node",fig).forEach(nd=>{const go=()=>{const t=document.getElementById(nd.dataset.go);t&&t.scrollIntoView({behavior:reduce?"auto":"smooth"})};
+    nd.addEventListener("click",go);nd.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}})});
+  const nx=fig.nextElementSibling;if(nx&&nx.tagName==="P"&&/再利用します/.test(nx.textContent))nx.remove();
+}
+
+/* ===== figures ===== */
+(function figures(){
+let FN=0;
+/* 狭い画面（幅 600px 未満）では、グラフを細い幅（430）で組み直し、文字を大きめにする。横スクロールさせない */
+const NARROW=typeof innerWidth!=="undefined"&&innerWidth<600,NW=w=>NARROW?Math.min(w,400):w;
+const S=(w,h,label,body,minw)=>{const id="m"+(++FN);
+  const defs=`<defs>${["muted","navy","wine","ok"].map(c=>`<marker id="${id}-${c}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--${c})"/></marker>`).join("")}</defs>`;
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}"${NARROW&&w<=400?' class="fk-n"':''} style="min-width:${NARROW&&w<=400?0:(minw||Math.min(w,640))}px">${defs}${body.replace(/#M-/g,"#"+id+"-")}</svg>`;};
+const T=(x,y,s,cls,a)=>`<text class="${cls||"vt"}" x="${x}" y="${y}" text-anchor="${a||"middle"}">${s}</text>`;
+const B=(x,y,w,h,t1,t2,cls,i)=>{const cx=x+w/2,cy=y+h/2;
+  return `<g class="anim" style="--i:${i||0}"><rect class="bx ${cls||""}" x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/>${t2?T(cx,cy-3,t1,"vt vb")+T(cx,cy+15,t2,"vs"):T(cx,cy+5,t1,"vt vb")}</g>`;};
+const A=(d,c,dash)=>`<path class="ln ${c||""} ${dash?"dash":"draw"}" d="${d}" ${dash?"":'pathLength="1"'} marker-end="url(#M-${c||"muted"})"/>`;
+const L=(d,c,extra)=>`<path class="ln ${c||""} ${extra||""}" d="${d}"/>`;
+const C=(x,y,r,t,cls,i)=>`<g class="anim" style="--i:${i||0}"><circle class="bx ${cls||""}" cx="${x}" cy="${y}" r="${r}"/>${T(x,y+5,t,"vt vb")}</g>`;
+const css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const canv=[];
+const mkCanvas=(h,draw)=>{const c=document.createElement("canvas");c.style.width="100%";c.style.height=h+"px";c.style.display="block";
+  const ctx=c.getContext("2d");const o={c,ctx,draw,w:0,h};
+  o.size=()=>{const d=Math.min(2,window.devicePixelRatio||1);o.w=c.clientWidth||600;c.width=o.w*d;c.height=h*d;ctx.setTransform(d,0,0,d,0,0);};
+  canv.push(o);return o;};
+let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const smooth=(x,s)=>{const r=Math.ceil(3*s),k=[];let sum=0;for(let i=-r;i<=r;i++){const w=Math.exp(-.5*(i/s)**2);k.push(w);sum+=w}
+  return x.map((_,i)=>{let a=0;for(let j=-r;j<=r;j++){const q=i+j;if(q>=0&&q<x.length)a+=x[q]*k[j+r]}return a/sum})};
+// rppg_v1-like sample (same recipe as src/rppg_data.py)
+function sample(cls,hr){const N=256,FS=32,rr=.25,clean=[],t=[...Array(N).keys()].map(i=>i/FS);let ph=rnd();
+  const resp=t.map(x=>Math.sin(2*Math.PI*rr*x+1));
+  for(let i=0;i<N;i++){ph=(ph+(hr+3*resp[i])/60/FS)%1;clean.push((Math.exp(-((ph-.18)**2)/(2*.06*.06))+.45*Math.exp(-((ph-.45)**2)/(2*.09*.09)))*(1+.1*resp[i])+.15*resp[i]);}
+  let motion=t.map(()=>.02*gauss()),noise=t.map(()=>.05*gauss());
+  if(cls===1){const sway=smooth(t.map(gauss),12).map(v=>v*6),j=t.map(()=>0);j[90]=3;j[200]=-2.5;const jj=smooth(j,2).map(v=>v*4);motion=sway.map((v,i)=>v+jj[i]);noise=noise.map((v,i)=>v+.9*motion[i]);}
+  if(cls===2){const per=2.3,ph0=.4;const light=t.map(x=>Math.sin(2*Math.PI*x/per+ph0)>.6?1:0);const sl=smooth(light,2);noise=noise.map((v,i)=>v+1.1*sl[i]);}
+  return{clean,obs:clean.map((v,i)=>v+noise[i]),motion};}
+const plot=(ctx,arr,x0,w,y0,h,color,lw,alpha,lo,hi)=>{ctx.beginPath();arr.forEach((v,i)=>{const x=x0+w*i/(arr.length-1),y=y0+h-(v-lo)/(hi-lo)*h;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+  ctx.globalAlpha=alpha||1;ctx.strokeStyle=color;ctx.lineWidth=lw||1.5;ctx.lineJoin="round";ctx.stroke();ctx.globalAlpha=1;};
+const ext=a=>{let lo=Infinity,hi=-Infinity;a.forEach(v=>{if(v<lo)lo=v;if(v>hi)hi=v});const p=(hi-lo)*.08||1;return[lo-p,hi+p]};
+const grid=(ctx,w,h,step)=>{ctx.fillStyle=css("--grid");for(let x=0;x<w;x+=step)ctx.fillRect(x,0,1,h);for(let y=0;y<h;y+=step)ctx.fillRect(0,y,w,1);};
+const linAB=(()=>{const a=[];let p=1;for(let i=0;i<1000;i++){p*=1-(1e-4+(0.02-1e-4)*i/999);a.push(p)}return a})();
+const cosAB=(()=>{const f=s=>Math.cos(((s+.008)/1.008)*Math.PI/2)**2;return[...Array(1000).keys()].map(i=>f((i+1)/1000)/f(0))})();
+const lin05=linAB.findIndex(v=>v<.5),cos05=cosAB.findIndex(v=>v<.5);
+
+const F={};
+/* ===== figures, part 2: shapes, blocks, I/O, processing ===== */
+{
+/* --- generic builders (auto layout, so labels never collide) --- */
+const cub=(x,cy,w,h,d,cls)=>{const y0=cy-h/2+d*.3,dy=d*.6;
+  return `<path class="cf ${cls||""}" d="M${x} ${y0} H${x+w} V${y0+h} H${x} Z"/><path class="ct ${cls||""}" d="M${x} ${y0} L${x+d} ${y0-dy} H${x+w+d} L${x+w} ${y0} Z"/><path class="cs ${cls||""}" d="M${x+w} ${y0} L${x+w+d} ${y0-dy} V${y0+h-dy} L${x+w} ${y0+h} Z"/>`;};
+/* flow: [{lab,sub,w,h,d,cls} | {op,note,cls}] */
+const flow=(items,H,label)=>{H=H||220;const cy=H/2-14;let x=24,s="",i=0;
+  items.forEach(it=>{
+    if(it.op!==undefined){const len=it.len||104;s+=A(`M${x+6} ${cy} H${x+len-8}`,it.cls||"")+T(x+len/2,cy-12,it.op,"vs vm "+(it.cls==="navy"?"vn":it.cls==="wine"?"vw":""))+(it.note?T(x+len/2,cy+22,it.note,"vs"):"");x+=len;}
+    else{const w=it.w,h=it.h,d=it.d||0;s+=`<g class="anim" style="--i:${i++}">${cub(x,cy,w,h,d,it.cls)}${T(x+(w+d)/2,cy+h/2+d*.3+22,it.lab,"vt vb vm")}${it.sub?T(x+(w+d)/2,cy+h/2+d*.3+40,it.sub,"vs"):""}</g>`;x+=w+d;}
+  });return S(x+24,H,label,s);};
+/* chain: horizontal boxes with arrows. items [{t,s,cls,w}], arrows [{lab,cls}] */
+const chain=(items,label,o)=>{o=o||{};
+  /* 狭い画面では縦に積む（矢印の名札は矢印の右） */
+  if(NARROW&&!o.add){const W=400,bw=220,bh=o.h||56,gp=40,x=(W-bw)/2-30;let y=14,s="";
+    items.forEach((it,i)=>{s+=B(x,y,bw,bh,it.t,it.s,it.cls,i)+(it.shape?T(x+bw+12,y+bh/2+5,it.shape,"vs vm","start"):"");y+=bh;
+      if(i<items.length-1){const a=(o.arrows||[])[i]||{};s+=A(`M${x+bw/2} ${y+4} V${y+gp-5}`,a.cls||"")+(a.lab?T(x+bw/2+12,y+gp/2+5,a.lab,"vs "+(a.cls==="wine"?"vw":a.cls==="navy"?"vn":""),"start"):"");y+=gp;}});
+    return S(W,y+16,label,s);}
+  const H=o.H||130,h=o.h||56,gap=o.gap||46,cy=H/2;let x=20,s="";
+  items.forEach((it,i)=>{const w=it.w||132;s+=B(x,cy-h/2,w,h,it.t,it.s,it.cls,i);
+    if(it.shape)s+=T(x+w/2,cy+h/2+18,it.shape,"vs vm");
+    x+=w;if(i<items.length-1){const a=(o.arrows||[])[i]||{};s+=A(`M${x+4} ${cy} H${x+gap-6}`,a.cls||"")+(a.lab?T(x+gap/2,cy-10,a.lab,"vs "+(a.cls==="wine"?"vw":a.cls==="navy"?"vn":"")):"");x+=gap;}});
+  return S(x+20,H+(o.extra||0),label,s+(o.add||""));};
+/* vertical stack of layers */
+const stackV=(layers,label,o)=>{o=o||{};const W=o.W||620,bw=o.bw||240,bh=44,gap=26,x=(W-bw)/2-(o.shift||0);let y=16,s="";
+  layers.forEach((l,i)=>{s+=B(x,y,bw,bh,l.t,l.s,l.cls,i)+(l.shape?T(x+bw+18,y+bh/2+5,l.shape,"vs vm","start"):"")+(l.note?T(x-16,y+bh/2+5,l.note,"vs "+(l.nc||""),"end"):"");
+    y+=bh;if(i<layers.length-1){s+=A(`M${x+bw/2} ${y+3} V${y+gap-4}`,l.ac||"");y+=gap;}});
+  return S(W,y+16,label,s+(o.add?o.add(x,bw):""),Math.min(W,520));};
+/* matrix heatmap */
+const heat=(x,y,M,cell,colFn,lab)=>{let s="";M.forEach((row,r)=>row.forEach((v,c)=>{s+=`<rect x="${x+c*cell}" y="${y+r*cell}" width="${cell-1}" height="${cell-1}" rx="2" style="${colFn(v)}"/>`;}));
+  return s+(lab?T(x+M[0].length*cell/2,y+M.length*cell+18,lab,"vs"):"");};
+const blue=v=>`fill:var(--navy);opacity:${(.06+.94*Math.max(0,Math.min(1,v))).toFixed(3)}`;
+const div=v=>`fill:var(${v<0?"--navy":"--wine"});opacity:${(.06+.94*Math.min(1,Math.abs(v))).toFixed(3)}`;
+const spark=(arr,x,y,w,h,cls,lo,hi)=>{if(lo===undefined)[lo,hi]=ext(arr);return `<polyline class="ln ${cls||""}" style="stroke-width:1.6" points="${arr.map((v,i)=>(x+w*i/(arr.length-1)).toFixed(1)+","+(y+h-(v-lo)/(hi-lo)*h).toFixed(1)).join(" ")}"/>`;};
+const down=(a,k)=>a.filter((_,i)=>i%k===0);
+const lineChart=(o)=>{const W=NW(o.W||760),H=o.H||300,x0=NARROW?50:64,x1=W-(NARROW?14:30),y0=34,y1=H-50;const[xl,xh]=o.xr,[yl,yh]=o.yr;
+  const X=v=>x0+(x1-x0)*(v-xl)/(xh-xl),Y=v=>y1-(y1-y0)*(v-yl)/(yh-yl);let s="";
+  o.yt.forEach(v=>s+=`<path class="ln gridl" d="M${x0} ${Y(v)} H${x1}"/>`+T(x0-10,Y(v)+4,o.yf?o.yf(v):v,"vs vm","end"));
+  (NARROW&&o.xt.length>6?o.xt.filter((_,i)=>i%2===0):o.xt).forEach(v=>s+=T(X(v),y1+20,o.xf?o.xf(v):v,"vs vm"));s+=T((x0+x1)/2,H-8,o.xlab,"vs")+T(x0,y0-12,o.ylab,"vs","start");
+  o.series.forEach(se=>{s+=`<polyline class="ln ${se.cls} draw" pathLength="1" style="stroke-width:${se.w||2.2}" points="${se.pts.map(([a,b])=>X(a).toFixed(1)+","+Y(b).toFixed(1)).join(" ")}"/>`;
+    if(se.label){const[a,b]=se.pts[se.at!==undefined?se.at:se.pts.length-1];s+=T(X(a)+(se.dx||8),Y(b)+(se.dy||-8),se.label,"vs vb "+({wine:"vw",navy:"vn",ok:"vg"}[(se.cls||"").split(" ")[0]]||""),se.anchor||"start");}});
+  /* 凡例：series に name を書くと自動で付く（o.legend で位置 {x,y,sp} を変えられる。false で消す）。系列が 2 本以上なら必ず付ける */
+  const named=o.series.filter(se=>se.name);
+  if(named.length&&o.legend!==false){const L=o.legend||{};s+=legend(L.x??x0+6,L.y??y0+8,named.map(se=>[se.name,(se.cls||"").split(" ")[0],{dash:/\bdash\b/.test(se.cls||"")}]),L.sp);}
+  return S(W,H,o.label,s+(o.add?o.add(X,Y):""));};
+/* 凡例。items: [[名前, 色(navy|wine|ok|gold|muted), {dash, shape:"dot|sq|tri|dia", open}]]。shape があれば印、無ければ線 */
+const mark=(shape,cx,cy,col,r,open)=>{r=r||5;const st=`style="fill:${open?"var(--surface)":`var(--${col})`};stroke:var(--${col});stroke-width:1.6"`;cx=+cx;cy=+cy;
+  return shape==="sq"?`<rect x="${(cx-r*.9).toFixed(1)}" y="${(cy-r*.9).toFixed(1)}" width="${(r*1.8).toFixed(1)}" height="${(r*1.8).toFixed(1)}" ${st}/>`
+    :shape==="tri"?`<path d="M${cx.toFixed(1)} ${(cy-r*1.15).toFixed(1)} L${(cx+r*1.1).toFixed(1)} ${(cy+r*.85).toFixed(1)} L${(cx-r*1.1).toFixed(1)} ${(cy+r*.85).toFixed(1)} Z" ${st}/>`
+    :shape==="dia"?`<path d="M${cx.toFixed(1)} ${(cy-r*1.2).toFixed(1)} l${(r*1.2).toFixed(1)} ${(r*1.2).toFixed(1)} l${(-r*1.2).toFixed(1)} ${(r*1.2).toFixed(1)} l${(-r*1.2).toFixed(1)} ${(-r*1.2).toFixed(1)} z" ${st}/>`
+    :`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" ${st}/>`;};
+const legend=(x,y,items,sp)=>{let s="",cx=x;items.forEach(([lab,col,o])=>{o=o||{};
+    s+=(o.shape?mark(o.shape,cx+8,y,col,5,o.open):`<path class="ln ${col}${o.dash?" dash":""}" style="stroke-width:2.4" d="M${cx} ${y} h22"/>`)+T(cx+(o.shape?20:28),y+4,lab,"vs","start");
+    cx+=sp||((o.shape?30:38)+String(lab).length*(NARROW?14:12.5));});return s;};
+/* 散布図。groups: [{name, col, shape:"dot|sq|tri|dia", pts:[[x,y]…], r, op}]。色に形も重ねて、色だけで区別しない。
+   o: lineChart と同じ（W,H,xr,yr,xt,yt,xlab,ylab）＋ diag:true（対角線）、legend:{x,y,sp}、add */
+const SHAPES=["dot","sq","tri","dia"];
+const scatter=(o)=>lineChart({...o,series:o.series||[],legend:false,add:(X,Y)=>{const[yl,yh]=o.yr;let s=o.diag?`<path class="ln dash" d="M${X(o.xr[0])} ${Y(Math.max(yl,o.xr[0]))} L${X(o.xr[1])} ${Y(Math.min(yh,o.xr[1]))}"/>`:"";
+    o.groups.forEach((g,i)=>{const sh=g.shape||SHAPES[i%4];g.pts.forEach(([a,b])=>{s+=mark(sh,X(a),Y(Math.max(yl,Math.min(yh,b))),g.col,g.r||3.2).replace('style="','style="opacity:'+(g.op??.6)+';');});});
+    if(o.legend!==false&&o.groups.some(g=>g.name)){const L=o.legend||{};s+=legend(L.x??X(o.xr[0])+8,L.y??Y(yh)+10,o.groups.filter(g=>g.name).map((g,i)=>[g.name,g.col,{shape:g.shape||SHAPES[o.groups.indexOf(g)%4]}]),L.sp);}
+    return s+(o.add?o.add(X,Y):"");}});
+/* 小さい図の横並び（同じ軸で 2〜4 枚を比べる）。cells: [{head, sub, svg, stat}]。要素を返す（html: で使う） */
+const multiples=(cells)=>{const g=document.createElement("div");g.className="trio";g.style.gridTemplateColumns=`repeat(${Math.min(cells.length,NARROW?1:4)},minmax(0,1fr))`;
+  g.innerHTML=cells.map(c=>`<div class="trio-cell"><div class="trio-head"><b>${c.head||""}</b><span>${c.sub||""}</span></div>${c.svg}${c.stat?`<div class="trio-stat">${c.stat}</div>`:""}</div>`).join("");
+  g.querySelectorAll("svg").forEach(v=>{v.style.width="100%";v.style.height="auto";v.style.maxHeight="none";v.style.minWidth="0";});return g;};
+/* 段やモードを選ぶ操作（自動で進む・つまみで選ぶ・ボタンで切り替える）。
+   stepCtl({steps:["名前"…], auto:true, onChange:(i|null)=>…})：i は選んだ段（0 始まり）、null は自動。要素を返す
+   toggleCtl("ラベル", on=>…)：押すたびに入・切。要素を返す */
+const stepCtl=(o)=>{const c=document.createElement("div");c.className="viz-ctrl";const n=o.steps.length;
+  c.innerHTML=(o.auto!==false?`<button type="button" aria-pressed="true">自動</button>`:"")+`<label class="vs" style="display:flex;gap:8px;align-items:center">${o.label||"段を選ぶ"} <input type="range" min="1" max="${n}" step="1" value="${n}" aria-label="${o.label||"段"}"></label><output>${o.auto!==false?"自動":o.steps[n-1]}</output>`;
+  const b=c.querySelector("button"),r=c.querySelector("input"),out=c.querySelector("output");
+  const set=v=>{if(b)b.setAttribute("aria-pressed",v===null);out.textContent=v===null?"自動":o.steps[v];o.onChange&&o.onChange(v);};
+  if(b)b.onclick=()=>set(null);r.oninput=()=>set(+r.value-1);return c;};
+const toggleCtl=(label,fn)=>{const c=document.createElement("div");c.className="viz-ctrl";c.innerHTML=`<button type="button" aria-pressed="false">${label}</button>`;
+  const b=c.firstChild;b.onclick=()=>{const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",on);fn(on);};return c;};
+/* 横棒（計測値をそのまま長さにする）。rows: [{lab, v, cls:"n|g|w|", txt?} | {head:"見出し行"}] */
+const barH=(label,rows,o)=>{o=o||{};const W=NW(o.W||760),lw=NARROW?Math.min(o.lw||230,110):(o.lw||230),x0=lw,x1=W-(NARROW?56:80),rh=30,max=o.max;let y=16,s="";
+  const X=v=>x0+(x1-x0)*v/max,tick=o.tick||[];
+  tick.forEach(v=>{s+=`<path class="ln gridl" d="M${X(v)} 8 V${16+rows.length*rh}"/>`;});
+  rows.forEach(r=>{if(r.head){s+=T(8,y+19,r.head,"vs vb","start");y+=rh;return;}
+    s+=T(x0-10,y+19,r.lab,"vs","end")+`<rect x="${x0}" y="${y+6}" width="${Math.max(1.5,X(r.v)-x0)}" height="${rh-12}" rx="3" style="fill:color-mix(in srgb,var(${({n:"--navy",g:"--ok",w:"--wine"})[r.cls]||"--muted"}) ${r.cls?55:28}%,var(--surface))"/>`
+      +T(X(r.v)+8,y+19,(r.txt||r.v)+(o.unit||""),"vs vb "+({n:"vn",g:"vg",w:"vw"}[r.cls]||""),"start");y+=rh;});
+  (NARROW&&tick.length>5?tick.filter((_,i)=>i%2===0):tick).forEach(v=>{s+=T(X(v),y+16,v+(o.unit||""),"vs vm");});
+  return S(W,y+28,label,s);};
+/* 平均と区間（点と横線）。rows: [{lab, v:[平均,下限,上限], cls:"navy|wine|ok", bold}]、o: {lo, hi, ref, refLab, unit, fmt} */
+const ciDots=(label,rows,o)=>{const W=NW(o.W||760),rh=44,x0=NARROW?Math.min(o.lw||200,120):(o.lw||200),x1=W-(NARROW?36:60),fmt=o.fmt||(v=>v);let y=20,s="";const X=v=>x0+(x1-x0)*(v-o.lo)/(o.hi-o.lo);
+  const ticks=[];for(let v=o.lo;v<=o.hi+1e-9;v+=(o.hi-o.lo)/4)ticks.push(v);
+  ticks.forEach(v=>s+=`<path class="ln gridl" d="M${X(v)} 10 V${20+rows.length*rh}"/>`);
+  rows.forEach(r=>{const[m,a,b]=r.v,c=r.cls||"navy",cy=y+rh/2;s+=T(x0-14,cy+4,r.lab,"vs"+(r.bold?" vb":""),"end")
+    +`<path class="ln ${c}" style="stroke-width:2" d="M${X(a)} ${cy} H${X(b)} M${X(a)} ${cy-6} V${cy+6} M${X(b)} ${cy-6} V${cy+6}"/>`
+    +`<circle cx="${X(m)}" cy="${cy}" r="5" style="fill:var(--${c})"/>`+T(X(m),cy-10,fmt(m),"vs vb "+(c==="wine"?"vw":c==="ok"?"vg":"vn"));y+=rh;});
+  ticks.forEach(v=>s+=T(X(v),y+16,fmt(v)+(o.unit||""),"vs vm"));
+  if(o.ref!=null)s+=`<path class="ln wine dash" d="M${X(o.ref)} 10 V${y}"/>`+T(X(o.ref)+6,16,o.refLab||"","vs vw","start");
+  return S(W,y+30,label,s);};
+/* 度数分布（縦棒）。counts: 各ビンの数、o: {bins:[ラベル…], hi:強調する先頭のビン数, mark:{at:ビン単位の位置, label}, xlab, ylab, max} */
+const hist=(label,counts,o)=>{o=o||{};const W=NW(o.W||760),H=o.H||300,x0=NARROW?44:64,x1=W-(NARROW?10:30),y0=30,y1=H-52,n=counts.length,bw=(x1-x0)/n,mx=o.max||Math.ceil(Math.max(...counts)*1.25);
+  const Y=v=>y1-(y1-y0)*v/mx;let s="";[0,.25,.5,.75,1].forEach(f=>{const v=Math.round(mx*f);s+=`<path class="ln gridl" d="M${x0} ${Y(v)} H${x1}"/>`+T(x0-10,Y(v)+4,v,"vs vm","end");});
+  counts.forEach((c,i)=>{const x=x0+i*bw,on=i<(o.hi||0);s+=`<rect x="${(x+4).toFixed(1)}" y="${Y(c).toFixed(1)}" width="${(bw-8).toFixed(1)}" height="${(y1-Y(c)).toFixed(1)}" rx="3" style="fill:color-mix(in srgb,var(${on?"--navy":"--muted"}) ${on?50:28}%,var(--surface))"/>`
+    +T(x+bw/2,Y(c)-6,c,"vs vb "+(on?"vn":""))+(NARROW&&n>8&&i%2?"":T(x+bw/2,y1+18,(o.bins||[])[i]??i,"vs vm"));});
+  if(o.mark){const xm=x0+bw*o.mark.at;s+=`<path class="ln wine dash" d="M${xm} ${y0-6} V${y1}"/>`+T(xm+6,y0+4,o.mark.label||"","vs vw vb","start");}
+  s+=T((x0+x1)/2,H-8,o.xlab||"","vs")+T(x0,y0-14,o.ylab||"","vs","start");
+  return S(W,H,label,s);};
+/* 予定と実績（進捗報告）。rows: [{lab, plan:[開始,終了], act:[開始,終了?], sig:"ok|gold|wine"}]。日付は "YYYY-MM-DD"。
+   act の終了が無ければ today まで進行中として描く */
+const planActual=(o)=>{const D=s=>Date.parse(s+"T00:00:00Z")/864e5;const W=o.W||760,lw=o.lw||170,x0=lw,x1=W-24,rh=46,top=34;
+  const f=D(o.from),tt=D(o.to),X=v=>x0+(x1-x0)*(v-f)/(tt-f);let s="";const H=top+o.rows.length*rh+40;
+  for(let d=new Date(o.from+"T00:00:00Z");D(d.toISOString().slice(0,10))<=tt;d.setUTCDate(d.getUTCDate()+1)){
+    const v=D(d.toISOString().slice(0,10));if(tt-f<=62?(v-f)%7!==0:d.getUTCDate()!==1&&v!==f)continue;
+    s+=`<path class="ln gridl" d="M${X(v)} ${top-8} V${top+o.rows.length*rh}"/>`+T(X(v)+4,top-14,`${d.getUTCMonth()+1}/${d.getUTCDate()}`,"vs vm","start");}
+  o.rows.forEach((r,i)=>{const y=top+i*rh,c={ok:"--ok",gold:"--gold",wine:"--wine"}[r.sig]||"--navy";
+    s+=T(x0-12,y+rh/2+4,r.lab,"vs","end");
+    s+=`<rect x="${X(D(r.plan[0]))}" y="${y+8}" width="${Math.max(2,X(D(r.plan[1]))-X(D(r.plan[0])))}" height="11" rx="3" style="fill:none;stroke:var(--muted);stroke-dasharray:4 3"/>`;
+    if(r.act){const a0=D(r.act[0]),a1=r.act[1]?D(r.act[1]):D(o.today);s+=`<rect x="${X(a0)}" y="${y+23}" width="${Math.max(2,X(a1)-X(a0))}" height="13" rx="3" style="fill:color-mix(in srgb,var(${c}) 55%,var(--surface))"/>`;
+      if(!r.act[1])s+=`<path class="ln" style="stroke:var(${c})" d="M${X(a1)} ${y+21} V${y+38}"/>`;}});
+  if(o.today){const v=D(o.today);s+=`<path class="ln wine dash" d="M${X(v)} ${top-8} V${top+o.rows.length*rh}"/>`+T(X(v),top+o.rows.length*rh+16,"今日","vs vw vb");}
+  s+=`<rect x="${x0}" y="${H-16}" width="18" height="8" rx="2" style="fill:none;stroke:var(--muted);stroke-dasharray:4 3"/>`+T(x0+24,H-8,"予定","vs","start")+`<rect x="${x0+70}" y="${H-16}" width="18" height="8" rx="2" style="fill:color-mix(in srgb,var(--navy) 55%,var(--surface))"/>`+T(x0+94,H-8,"実績（色は状態）","vs","start");
+  return S(W,H,o.label||"予定と実績",s);};
+/* rasterised digit for image figures (computed on the page) */
+const digit=(()=>{const c=document.createElement("canvas");c.width=c.height=28;const g=c.getContext("2d");g.fillStyle="#000";g.fillRect(0,0,28,28);
+  g.fillStyle="#fff";g.font="bold 26px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText("7",14,15);
+  const d=g.getImageData(0,0,28,28).data,a=[];for(let r=0;r<28;r++){a.push([]);for(let k=0;k<28;k++)a[r].push(d[(r*28+k)*4]/255)}return a;})();
+const drawImg=(ctx,M,x,y,size,mode)=>{const n=M.length,cs=size/n;const nv=css("--navy"),wn=css("--wine"),ink=css("--ink");
+  for(let r=0;r<n;r++)for(let c=0;c<M[0].length;c++){const v=M[r][c];
+    if(mode==="div"){ctx.fillStyle=v<0?nv:wn;ctx.globalAlpha=Math.min(1,Math.abs(v));}else{ctx.fillStyle=ink;ctx.globalAlpha=Math.max(0,Math.min(1,v));}
+    ctx.fillRect(Math.round(x+c*cs),Math.round(y+r*cs),Math.ceil(cs),Math.ceil(cs));}
+  ctx.globalAlpha=1;ctx.strokeStyle=css("--rule");ctx.strokeRect(x+.5,y+.5,size,size*M.length/n);};
+const label=(ctx,t,x,y,al)=>{ctx.fillStyle=css("--muted");ctx.font="12px "+css("--f-sans");ctx.textAlign=al||"center";ctx.fillText(t,x,y);};
+const epsImg=[...Array(28)].map(()=>[...Array(28)].map(()=>gauss()));
+const noisy=(t)=>{const a=linAB[t],sa=Math.sqrt(a),sn=Math.sqrt(1-a);return digit.map((row,r)=>row.map((v,c)=>((sa*(2*v-1)+sn*epsImg[r][c])+1)/2));};
+const conv=(M,K)=>{const n=M.length;return M.map((row,r)=>row.map((_,c)=>{let s=0;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const rr=r+i,cc=c+j;if(rr>=0&&cc>=0&&rr<n&&cc<n)s+=M[rr][cc]*K[i+1][j+1]}return s}));};
+const pool=M=>{const o=[];for(let r=0;r<M.length;r+=2){const row=[];for(let c=0;c<M.length;c+=2)row.push(Math.max(M[r][c],M[r][c+1],M[r+1][c],M[r+1][c+1]));o.push(row)}return o;};
+const atH3=(txt,cls)=>h=>{const h3=[...h.querySelectorAll("h3")].find(x=>x.textContent.includes(txt));let n=h3;while(n&&n.nextElementSibling){n=n.nextElementSibling;if(n.tagName==="H3"||(n.classList&&n.classList.contains(cls)))break;}return n&&n.classList&&n.classList.contains(cls)?n:h3;};
+const add=(k,list)=>{F[k]=(F[k]||[]).concat(list);};
+
+/* ===== この資料の図（scripts/build.mjs が figs.js の中身を入れる） ===== */
+/* ---- Phase 1 解説テキストの図（値はすべてページ内で計算） ---- */
+
+/* 図 1-1：配列の形を、箱の大きさで見る */
+add("phase-1",[{t:"次元が増えるほど、同じ24個の数は「箱の積み重ね」になる",
+ cap:"同じ24個の数を並べ替えた3つの形です（面積は軸の長さに比例させています）。下段は MNIST の64枚で、(64, 784) を (64, 1, 28, 28) に区切り直しても数の総数は変わりません。",
+ html:()=>{const d=document.createElement("div");
+  d.innerHTML=NARROW?
+   flow([{lab:"(24,)",sub:"1次元",w:84,h:12,d:0},{op:"reshape(6, 4)",len:104},{lab:"(6, 4)",sub:"2次元",w:40,h:64,d:0,cls:"n"}],150,"24個の数：1次元から2次元")+
+   flow([{lab:"(6, 4)",sub:"2次元",w:40,h:64,d:0,cls:"n"},{op:"reshape(2, 3, 4)",len:136},{lab:"(2, 3, 4)",sub:"3次元",w:48,h:40,d:24,cls:"n"}],150,"24個の数：2次元から3次元")+
+   flow([{lab:"(64, 784)",sub:"1枚=784個",w:84,h:34,d:0},{op:"reshape(64, 1, 28, 28)",len:150},{lab:"(64,1,28,28)",sub:"B, C, H, W",w:30,h:40,d:26,cls:"w"}],160,"MNIST 64枚の形"):
+   flow([{lab:"(24,)",sub:"1次元",w:120,h:12,d:0},{op:"reshape(6, 4)",len:120},{lab:"(6, 4)",sub:"2次元",w:48,h:72,d:0,cls:"n"},{op:"reshape(2, 3, 4)",len:128},{lab:"(2, 3, 4)",sub:"3次元",w:56,h:44,d:28,cls:"n"}],170,"同じ24個の数の形（1〜3次元）")+
+   flow([{lab:"(64, 784)",sub:"1枚=1列784個",w:150,h:40,d:0},{op:"reshape(64, 1, 28, 28)",len:150},{lab:"(64, 1, 28, 28)",sub:"B, C, H, W",w:60,h:60,d:40,cls:"w"}],190,"MNIST 64枚の形");
+  return d;}}]);
+
+/* 図 2-1：reshape と transpose を触って比べる */
+add("phase-3",[{t:"reshape は読む順番が変わらず、transpose は読む順番が入れ替わる",
+ cap:"0〜23 の数を (2, 3, 4) に並べた配列 a です。つまみで操作を選ぶと、各マスの数が動きます。下の帯は、配列を先頭から読んだ順（メモリ上の並び順）です。reshape では 0, 1, 2, … のまま、transpose では順番が入れ替わります。えんじのマスは数 6 の行き先です。",
+ html:()=>{
+  const wrap=document.createElement("div"),host=document.createElement("div");wrap.append(host);
+  const G=[
+   {name:"元の配列 a",shape:"(2, 3, 4)",R:3,C:4,f:(k,r,c)=>12*k+4*r+c,idx:"6 は a[0, 1, 2]"},
+   {name:"a.reshape(2, 4, 3)",shape:"(2, 4, 3)",R:4,C:3,f:(k,r,c)=>12*k+3*r+c,idx:"6 は [0, 2, 0]"},
+   {name:"a.transpose(0, 2, 1)",shape:"(2, 4, 3)",R:4,C:3,f:(k,r,c)=>12*k+4*c+r,idx:"6 は [0, 2, 1]"}];
+  const draw=m=>{const g=G[m],cs=NARROW?30:36,W=NARROW?400:640;let s="";
+    const x0=[20,20+4*cs+(NARROW?20:40)];
+    s+=T(20,22,g.name,"vt vb","start")+T(20,44,"shape "+g.shape+"　"+g.idx,"vs vw","start");
+    for(let k=0;k<2;k++){const x=x0[k],y=88;
+      s+=T(x,y-10,"枚 "+k,"vs","start");
+      for(let r=0;r<g.R;r++)for(let c=0;c<g.C;c++){const v=g.f(k,r,c),hit=v===6;
+        s+=`<rect class="cell" x="${x+c*cs}" y="${y+r*cs}" width="${cs-3}" height="${cs-3}" rx="4" style="fill:color-mix(in srgb,var(--navy) ${8+v*3.4}%,var(--surface));${hit?"stroke:var(--wine);stroke-width:3":""}"/>`+T(x+c*cs+(cs-3)/2,y+r*cs+cs/2+4,v,"vt vm"+(hit?" vw vb":""));}}
+    const ys=270,w=(W-40)/24;s+=T(20,ys-10,"読んだ順（メモリ上の並び順）","vs","start");
+    let i=0;for(let k=0;k<2;k++)for(let r=0;r<g.R;r++)for(let c=0;c<g.C;c++){const v=g.f(k,r,c),hit=v===6;
+      s+=`<rect class="cell" x="${20+i*w}" y="${ys}" width="${w-2}" height="28" rx="3" style="fill:color-mix(in srgb,var(--navy) ${8+v*3.4}%,var(--surface));${hit?"stroke:var(--wine);stroke-width:2.5":""}"/>`+T(20+i*w+(w-2)/2,ys+19,v,"vs vm"+(hit?" vw vb":""));i++;}
+    host.innerHTML=S(W,316,"reshape と transpose の違い",s);};
+  const ctl=stepCtl({steps:G.map(g=>g.name),auto:false,label:"操作を選ぶ",onChange:i=>draw(i===null?1:i)});
+  wrap.append(ctl);const r=ctl.querySelector("input");r.value=2;r.oninput();return wrap;}}]);
+
+/* 図 2-2：手計算②の答えを図にする */
+add("phase-4",[{t:"transpose(0, 2, 1) は、長さ3の軸と長さ4の軸を入れ替える",
+ cap:"形 (2, 3, 4) の配列を transpose(0, 2, 1) したときの軸の動きです。0番目の軸（2）はそのまま、1番目と2番目の軸（3 と 4）が入れ替わります。a の [1, 2, 3] は、b の [1, 3, 2] へ動きます。",
+ svg:(()=>{const W=NARROW?400:560,bw=NARROW?112:120,g=NARROW?126:140,x=i=>14+i*g,ex=i=>x(i)+bw/2;
+  return S(W,270,"軸の入れ替え (2,3,4)→(2,4,3)",
+  T(14,16,"元の a の軸（左から 軸0・軸1・軸2）","vs","start")+
+  [["軸0","長さ2",""],["軸1","長さ3","n"],["軸2","長さ4","w"]].map((q,i)=>B(x(i),26,bw,44,q[0],q[1],q[2],i)).join("")+
+  T(14,262,"b = a.transpose(0, 2, 1) の軸（軸0はそのまま）","vs","start")+
+  [["軸0","長さ2",""],["軸1","長さ4","w"],["軸2","長さ3","n"]].map((q,i)=>B(x(i),190,bw,44,q[0],q[1],q[2],3+i)).join("")+
+  A(`M${ex(0)} 72 V188`,"")+A(`M${ex(1)} 72 C ${ex(1)} 120, ${ex(2)} 140, ${ex(2)} 192`,"navy")+A(`M${ex(2)} 72 C ${ex(2)} 120, ${ex(1)} 140, ${ex(1)} 192`,"wine")+
+  T(W-14,100,"軸1と軸2を","vs","end")+T(W-14,116,"入れ替える","vs","end"))})()}]);
+
+/* 図 2-3：(B,C,H,W) → (B,H,W,C) */
+add("phase-7",[{t:"チャンネル C を、軸の一番後ろへ動かす",
+ cap:"transpose(0, 2, 3, 1) の読み方です。新しい並びの1番目から順に、元の何番目の軸を持ってくるかを書きます。B は0番目、H は2番目、W は3番目、C は1番目です。画像64枚の形 (64, 1, 28, 28) は (64, 28, 28, 1) になります。",
+ svg:(()=>{const W=NARROW?400:560,bw=NARROW?84:104,g=NARROW?96:130,x=i=>14+i*g,ex=i=>x(i)+bw/2;
+  return S(W,312,"(B,C,H,W) から (B,H,W,C) へ",
+  T(14,16,"元の並び (B, C, H, W)","vs","start")+
+  [["B","0 ・ 64",""],["C","1 ・ 1","w"],["H","2 ・ 28",""],["W","3 ・ 28",""]].map((q,i)=>B(x(i),26,bw,46,q[0],q[1],q[2],i)).join("")+
+  T(14,298,"後の並び (B, H, W, C)","vs","start")+
+  [["B","0 ・ 64",""],["H","2 ・ 28",""],["W","3 ・ 28",""],["C","1 ・ 1","w"]].map((q,i)=>B(x(i),224,bw,46,q[0],q[1],q[2],4+i)).join("")+
+  A(`M${ex(0)} 74 V222`,"")+A(`M${ex(2)} 74 C ${ex(2)} 130, ${ex(1)} 150, ${ex(1)} 222`,"")+A(`M${ex(3)} 74 C ${ex(3)} 130, ${ex(2)} 150, ${ex(2)} 222`,"")+A(`M${ex(1)} 74 C ${ex(1)} 120, ${ex(3)} 160, ${ex(3)} 222`,"wine")+
+  T(W-14,30+0,"","vs")+T(W-14,300+0,"","vs")+T(W-14,298,"transpose(0, 2, 3, 1)","vs vb","end"))})()}]);
+
+/* 図 3-1：256点の波形を長さ16の窓に切って、行列にする */
+add("phase-8",[{t:"256点の波形は、16個の窓になり、1窓が32個の数の行になる",verifyOk:"色だけ",
+ cap:"リポジトリと同じ脈波の式（72 bpm）と、ゆっくりした頭の揺れを計算して描いています。上の波形を16点（0.5秒）ずつ16個の窓に切り、各窓を「時刻0のチャンネル0・時刻0のチャンネル1・時刻1のチャンネル0、…」の順に並べると、下の (16, 32) の表になります。えんじの枠は窓3です。",
+ html:()=>{
+  const N=256,FS=32,w=16,hr=72;const pulse=ph=>Math.exp(-((ph-.18)**2)/(2*.06**2))+.45*Math.exp(-((ph-.45)**2)/(2*.09**2));
+  const ch0=[],ch1=[];for(let i=0;i<N;i++){const ph=((i/FS)*hr/60)%1;ch0.push(pulse(ph));ch1.push(.9*Math.sin(2*Math.PI*i/N*1.5+.6)*(.6+.4*Math.sin(2*Math.PI*i/N*3)));}
+  const W=NARROW?400:640,x0=20,ww=(W-40)/N,top=34,hh=70,sel=3;let s="";
+  for(let k=0;k<16;k++)s+=`<rect x="${x0+k*w*ww}" y="${top-6}" width="${w*ww}" height="${hh+12}" style="fill:var(--navy);opacity:${k%2?.10:.04}"/>`+(NARROW&&k%2?"":T(x0+(k+.5)*w*ww,top-12,k,"vs vm"));
+  s+=`<rect x="${x0+sel*w*ww}" y="${top-6}" width="${w*ww}" height="${hh+12}" style="fill:none;stroke:var(--wine);stroke-width:2.5"/>`;
+  const poly=(a,cls)=>`<polyline class="ln ${cls}" style="stroke-width:1.6" points="${a.map((v,i)=>(x0+i*ww).toFixed(1)+","+(top+hh-(v+1)/3.2*hh).toFixed(1)).join(" ")}"/>`;
+  s+=poly(ch0,"navy")+poly(ch1,"wine dash");
+  s+=legend(x0,top+hh+26,[["脈波（ch0）","navy"],["頭の動き（ch1）","wine",{dash:true}]],NARROW?150:190)+(NARROW?"":T(W-20,top+hh+30,"上の数字＝窓の番号","vs","end"));
+  const cs=(W-40)/32,y0=top+hh+74,ch=NARROW?9:11;
+  s+=T(x0,y0-14,"窓 → 1行32個の数（列ごとに 時刻×チャンネル）","vs","start");
+  for(let k=0;k<16;k++)for(let j=0;j<32;j++){const t=Math.floor(j/2),c=j%2,i=k*w+t,v=(c?ch1[i]:ch0[i]);
+    s+=`<rect x="${x0+j*cs}" y="${y0+k*ch}" width="${cs-1}" height="${ch-1}" style="fill:var(--${c?"wine":"navy"});opacity:${(.1+.8*Math.min(1,Math.max(0,(v+1)/3.2))).toFixed(2)}"/>`;}
+  s+=`<rect x="${x0-2}" y="${y0+sel*ch-2}" width="${32*cs+3}" height="${ch+3}" style="fill:none;stroke:var(--wine);stroke-width:2.2"/>`;
+  s+=T(x0,y0+16*ch+18,(NARROW?"列は ch0・ch1 が交互（紺・えんじ）":"紺の列＝ch0、えんじの列＝ch1 が交互に並ぶ（列 0 は時刻0の ch0、列 1 は時刻0の ch1）"),"vs","start");
+  const d=document.createElement("div");d.innerHTML=S(W,y0+16*ch+34,"波形の窓分割 (N,2,256)→(N,16,32)",s);return d;}}]);
+
+}
+
+/* insert */
+let n=0;
+const place=(key,list)=>{const host=document.getElementById(key);if(!host)return;
+  let after=host.classList.contains("phase")?host.querySelector("ul.fields")||host.querySelector(".phase-head"):host.querySelector(".sec-head+p")||host.querySelector(".sec-head");
+  list.forEach((f,fi)=>{n++;const fig=document.createElement("figure");fig.className="viz reveal"+(f.ext?" ext-fig":"")+(f.img?" shot":"");if(f.lab)fig.dataset.lab=f.lab;if(f.full)fig.dataset.full="1";if(f.side)fig.dataset.side=f.side;if(f.verifyOk)fig.dataset.vok=f.verifyOk;fig.dataset.key=key+"#"+(fi+1);fig.dataset.made=f.ext?"ext:"+f.ext:f.img?"img:"+f.img:"figkit";const anchor=f.at?f.at(host):null;
+    fig.innerHTML=`<div class="viz-head"><span class="viz-no">図 ${n}</span><span class="viz-title">${f.t}</span><button type="button" class="fb-copy" title="この図へのフィードバックをコピーして、チャットに貼る" aria-label="この図へのフィードバックをコピー">フィードバック</button></div><div class="viz-body"></div><figcaption>${f.cap}</figcaption>`;
+    const body=fig.querySelector(".viz-body");if(f.svg)body.innerHTML=f.svg;else if(f.img)body.innerHTML=`<img src="${f.img}" alt="${(f.alt||f.t).replace(/"/g,"&quot;")}" loading="lazy">`;else body.appendChild(f.html());
+    if(anchor)anchor.after(fig);else{after.after(fig);after=fig;}});};
+Object.entries(F).forEach(([k,v])=>place(k,v));
+document.querySelectorAll(".viz.ext-fig").forEach(f=>{if(!f.querySelector(".ext-anatomy"))return;const c=f.querySelector("figcaption");if(!c||c.textContent.length<70)return;c.classList.add("clamp");
+  const b=el("button","cap-more");b.type="button";b.textContent="説明の続きを読む";b.setAttribute("aria-expanded","false");b.style.margin="0 20px 14px";c.style.paddingBottom="4px";
+  b.onclick=()=>{const open=c.classList.toggle("clamp")===false;b.textContent=open?"説明を畳む":"説明の続きを読む";b.setAttribute("aria-expanded",open);};c.after(b);});
+// 構造図（diagram-design）の小さい文字は 10.5 まで引き上げる（1000 幅の図を 1200px 前後に置いたとき 11px を保つ）
+document.querySelectorAll(".ext-dd svg text[font-size], .ext-dd svg tspan[font-size]").forEach(t=>{const v=parseFloat(t.getAttribute("font-size"));if(v<10.5)t.setAttribute("font-size","10.5");});
+// 横スクロールになる図（狭い画面の構造図など）には、スクロールできることを示す
+const markScroll=()=>document.querySelectorAll(".viz-body").forEach(b=>b.parentElement.classList.toggle("scrolls",b.scrollWidth>b.clientWidth+2));
+addEventListener("resize",markScroll);setTimeout(markScroll,400);
+const numberFigs=()=>{const cnt={};document.querySelectorAll(".viz .viz-no").forEach(e=>{const l=e.closest(".viz").dataset.lab||"図";cnt[l]=(cnt[l]||0)+1;e.textContent=l+" "+cnt[l];});};numberFigs();
+/* ---- 横に広い配置（layout: wide）：項目と節の中で、本文と図を左右に分ける（figside で図の側を選ぶ）（幅 1280px 以上で 2 段。狭い画面では元の縦の並び） ---- */
+if(document.getElementById("page").classList.contains("lay-wide")){
+  // 操作できる大きな図（iframe の模型・3D、figs.js で full:true）は 2 段に入れず、段の下に全幅で置く
+  // 図の置き方：front matter の figside（auto・left・right）と、図ごとの side（figs.js の side:"left"|"right"|"full"）
+  //   auto：図を左に置き、横に長い図（SVG の横:縦 が 2.3 以上）は段の下に全幅で置く
+  const FS=document.getElementById("page").dataset.figside||"auto";
+  const wideSvg=c=>{const v=c.querySelector(":scope > .viz-body > svg");if(!v)return false;const b=(v.getAttribute("viewBox")||"").split(/\s+/).map(Number);return b.length===4&&b[3]>0&&b[2]/b[3]>=2.3;};
+  const isFull=c=>c.matches("figure.viz")&&(c.dataset.full==="1"||c.dataset.side==="full"||!!c.querySelector(".ext-anatomy")||(FS==="auto"&&!c.dataset.side&&wideSvg(c)));
+  const split=(box,headSel)=>{const figs=[...box.children].filter(c=>c.matches("figure.viz")&&!isFull(c));const fulls=[...box.children].filter(isFull);if(!figs.length){return}
+    const head=box.querySelector(":scope > "+headSel),wrap=el("div","wcols"),tx=el("div","wtext"),fg=el("div","wfig"+(figs.length===1?" one":""));
+    [...box.children].forEach(c=>{if(c===head||c.matches(".phase")||isFull(c))return;(c.matches("figure.viz")?fg:tx).appendChild(c)});
+    {const sd=figs.map(f=>f.dataset.side).find(v=>v==="left"||v==="right")||(FS==="right"?"right":"left");if(sd==="left")wrap.classList.add("figl");}
+    wrap.append(tx,fg);if(head)head.after(wrap);else box.prepend(wrap);{let at=wrap;fulls.forEach(f=>{at.after(f);at=f})}
+    // 本文の後ろにあった項目（.phase）は、2 段の下に残す
+    [...box.querySelectorAll(":scope > .phase")].forEach(ph=>box.appendChild(ph));};
+  document.querySelectorAll("article.phase").forEach(a=>split(a,".phase-head"));
+  document.querySelectorAll("section.sec").forEach(s=>split(s,".sec-head"));
+  // 列の多い表（本文の段からはみ出す表）は、段の下に全幅で出す
+  document.querySelectorAll(".wtext .table-wrap").forEach(w=>{const t=w.querySelector("table");if(t&&t.scrollWidth>w.clientWidth+2){const c=w.closest(".wcols");let at=c;while(at.nextElementSibling&&at.nextElementSibling.matches(".table-wrap.wfull"))at=at.nextElementSibling;w.classList.add("wfull");at.after(w);}});
+  // 縮んで文字が読めなくなる図（SVG の文字が 10px 未満）は、段から出して全幅に置く。置き直したら番号を振り直す
+  const tooSmall=f=>{const v=f.querySelector(".viz-body svg");if(!v||!v.getBoundingClientRect().width)return false;const m=v.getScreenCTM();if(!m)return false;const k=Math.hypot(m.a,m.b);
+    return [...v.querySelectorAll("text")].some(t=>t.textContent.trim()&&parseFloat(getComputedStyle(t).fontSize)*k<10);};
+  const promote=()=>{if(!matchMedia("(min-width:1280px)").matches)return;let moved=false;
+    document.querySelectorAll(".wfig > figure.viz").forEach(f=>{if(f.dataset.side==="left"||f.dataset.side==="right"||!tooSmall(f))return;const wf=f.parentElement,c=wf.parentElement;
+      let at=c;while(at.nextElementSibling&&at.nextElementSibling.matches("figure.viz.promoted"))at=at.nextElementSibling;f.classList.add("promoted");f.dataset.full="1";at.after(f);moved=true;
+      if(!wf.children.length){c.classList.add("nofig");}else wf.classList.toggle("one",wf.children.length===1);});
+    if(moved){numberFigs();dispatchEvent(new Event("resize"));}};
+  requestAnimationFrame(()=>requestAnimationFrame(promote));
+  numberFigs();}
+/* ---- フィードバック：図の右上のボタンで、どの図かを特定できる文面をコピーする ---- */
+const fbText=fig=>{const no=fig.querySelector(".viz-no").textContent,tt=fig.querySelector(".viz-title").textContent;
+  const art=fig.closest("article.phase"),sec=fig.closest("section.sec");
+  const where=[sec&&sec.querySelector(".sec-head h2")?.firstChild?.textContent,art&&art.querySelector(".phase-head h3")?.textContent].filter(Boolean).join(" ＞ ");
+  const made=fig.dataset.made,ext=made.startsWith("ext:")?made.slice(4):"",tpl=ext&&document.getElementById("ext-"+ext);
+  const src=tpl?(tpl.content.querySelector("[data-ext-src]")?.dataset.extSrc||"外部"):"";
+  const how=made==="figkit"?"figkit（このスキルの部品）":made.startsWith("img:")?"画像 "+made.slice(4):src+"（"+ext+"）";
+  return ["［図のフィードバック］","文書: "+META.title+"（doc: "+(META.docId||"?")+"）","図: "+no+"「"+tt+"」","場所: "+fig.dataset.key+(where?" ／ "+where:""),"作り: "+how,"評価: 良い / 悪い","コメント: "].join("\n");};
+document.querySelectorAll(".viz .fb-copy").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();const fig=b.closest(".viz"),txt=fbText(fig);
+  const done=ok=>{b.textContent=ok?"コピーしました":"選んでコピー";b.classList.toggle("done",ok);setTimeout(()=>{b.textContent="フィードバック";b.classList.remove("done");},2200);};
+  const fallback=()=>{let ta=fig.querySelector(".fb-text");if(!ta){ta=document.createElement("textarea");ta.className="fb-text";ta.readOnly=true;ta.rows=7;fig.querySelector(".viz-head").after(ta);}ta.value=txt;ta.focus();ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}done(ok);if(ok)ta.remove();};
+  try{navigator.clipboard.writeText(txt).then(()=>done(true),fallback)}catch(_){fallback()}}));
+/* ---- motion layer: packets on arrows, tracers on curves, stage lighting ---- */
+const NS="http://www.w3.org/2000/svg";let pid=0;
+if(!reduce){document.querySelectorAll(".viz:not(.ext-fig) svg").forEach(svg=>{let k=0;
+  svg.querySelectorAll("path[marker-end], path.thick").forEach(p=>{let len=0;try{len=p.getTotalLength()}catch(e){}if(len<24)return;
+    if(!p.id)p.id="fp"+(++pid);const c=document.createElementNS(NS,"circle");c.setAttribute("r",p.classList.contains("thick")?"4.5":"3.2");
+    c.setAttribute("class","pkt "+(p.classList.contains("wine")?"w":p.classList.contains("ok")?"g":"n"));
+    const dur=Math.max(1.4,len/85).toFixed(2),begin=((k++%6)*.4).toFixed(2);
+    c.innerHTML=`<animateMotion dur="${dur}s" begin="${begin}s" repeatCount="indefinite"><mpath href="#${p.id}"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.82;1" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/>`;p.after(c);});
+  svg.querySelectorAll("polyline.draw").forEach((pl,j)=>{const cl=pl.getAttribute("class")||"",st=pl.getAttribute("style")||"";
+    const col=(cl.match(/navy|wine|ok/)||[])[0]||(st.match(/var\(--(navy|wine|ok|muted)\)/)||[])[1];if(!col)return;
+    const id="ft"+(++pid),path=document.createElementNS(NS,"path");path.setAttribute("id",id);path.setAttribute("d","M"+pl.getAttribute("points").trim().split(/\s+/).join(" L"));path.setAttribute("style","fill:none;stroke:none");pl.after(path);
+    const c=document.createElementNS(NS,"circle");c.setAttribute("r","5.5");c.setAttribute("class","tracer");c.setAttribute("style",`stroke:var(--${col})`);
+    c.innerHTML=`<animateMotion dur="6s" begin="${(1.2+j*.5).toFixed(1)}s" repeatCount="indefinite"><mpath href="#${id}"/></animateMotion><set attributeName="opacity" to="1" begin="${(1.2+j*.5).toFixed(1)}s"/>`;path.after(c);});
+  const groups=[...svg.querySelectorAll(".anim")].filter(g=>g.querySelector(":scope > .bx, :scope > .cf"));
+  if(groups.length>=3){svg.style.setProperty("--per",(groups.length*.9).toFixed(1)+"s");groups.forEach((g,i)=>g.style.setProperty("--dl",(i*.9).toFixed(1)+"s"));svg.classList.add("lit-seq");}
+});}
+const mo=new IntersectionObserver(es=>es.forEach(e=>{const f=e.target,on=e.isIntersecting&&!reduce;f.classList.toggle("live",on);f.querySelectorAll("svg").forEach(s=>{try{on?s.unpauseAnimations():s.pauseAnimations()}catch(_){}})}),{threshold:.08});
+document.querySelectorAll(".viz,.roadmap").forEach(f=>mo.observe(f));
+const sizeAll=()=>canv.forEach(o=>{o.size();o.draw(o)});
+new ResizeObserver(sizeAll).observe(document.getElementById("content"));sizeAll();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>canv.forEach(o=>o.draw(o)));
+new MutationObserver(()=>canv.forEach(o=>o.draw(o))).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+const vis=new Set();
+const io=new IntersectionObserver(es=>es.forEach(e=>{const f=e.target;if(e.isIntersecting){if(!f.dataset.played&&!reduce){f.dataset.played="1";f.classList.add("play");}vis.add(f)}else vis.delete(f)}),{threshold:.25});
+document.querySelectorAll(".viz").forEach(f=>io.observe(f));
+if(!reduce)(function tick(now){canv.forEach(o=>{if(o.anim&&vis.has(o.c.closest(".viz")))o.anim(now)});requestAnimationFrame(tick)})(performance.now());
+})();
+
+// TOC
+// 状態の信号の一覧（型が item.signal を持つときだけ）
+if(ITEM.signal&&phases.some(p=>p.sig)){
+  const board=el("div","sig-board reveal");
+  board.innerHTML=`<div class="sig-board-head">${esc(ITEM.word)}ごとの状態</div>`+phases.map(p=>`<a class="sig-row" href="#phase-${p.no}"><span class="sig-no">${p.no}</span><span class="sig-title">${esc(p.title)}</span>${p.sig?`<span class="sig sig-${p.sig}">${esc(p.sigText)}</span>`:""}</a>`).join("");
+  const guide=$("#content .sec.guide");
+  if(guide)guide.appendChild(board);else content.prepend(board);
+}
+
+const tocList=$("#toc-list");
+sections.forEach(s=>{
+  const li=el("li",s.info.kind);li.dataset.sec=s.info.id;
+  const a=el("a");a.href="#"+s.info.id;a.innerHTML=`<span class="k"></span><span></span>`;
+  a.firstChild.textContent=s.info.k;a.lastChild.textContent=s.info.short;li.appendChild(a);
+  const ps=phases.filter(p=>p.sec===s.info.id);
+  if(ps.length){const ol=el("ol","sub");ps.forEach(p=>{const l2=el("li"),a2=el("a");a2.href="#phase-"+p.no;a2.dataset.phase=p.no;a2.textContent=`${p.no}. ${p.title}`;l2.appendChild(a2);ol.appendChild(l2)});li.appendChild(ol);}
+  tocList.appendChild(li);
+});
+
+// 項目の完了（型が progress を持つときだけ）
+if(PROFILE.progress){
+$("#done-label").textContent=`${ITEM.word} 完了（この端末に保存）`;
+const total=phases.length,ring=$("#ring");
+function sync(){
+  let done=0;
+  phases.forEach(p=>{const on=store.get("rm.phase."+p.no)==="1";if(on)done++;
+    const b=$(`.done-btn[data-phase="${p.no}"]`);b.setAttribute("aria-pressed",on);b.textContent=on?"完了済み":"完了";
+    document.getElementById("phase-"+p.no).classList.toggle("is-done",on);
+    const t=$(`.toc a[data-phase="${p.no}"]`);t&&t.classList.toggle("done",on);});
+  $("#done-count").textContent=`${done} / ${total}`;$("#toc-btn-count").textContent=`${done}/${total}`;
+  ring.setAttribute("stroke-dashoffset",113.1*(1-(total?done/total:0)));
+}
+content.addEventListener("click",e=>{const b=e.target.closest(".done-btn");if(!b)return;const k="rm.phase."+b.dataset.phase;store.set(k,store.get(k)==="1"?"0":"1");sync();});
+sync();
+
+}else{const th=$(".toc-head");th&&th.remove();$("#toc-btn-count").textContent="";}
+
+// scroll spy, progress
+const lis=$$("#toc-list>li");
+// 畳んだときの帯：章ごとの点（重ねると題が出る。今いる章は色が付く）
+const dots=$("#toc-dots");lis.forEach(l=>{const a0=l.querySelector("a");if(!a0)return;const d=el("li"),a=el("a");d.dataset.sec=l.dataset.sec;a.href=a0.getAttribute("href");a.setAttribute("aria-label",a0.textContent.trim());
+  const tip=el("span","tip");tip.textContent=a0.textContent.trim().replace(/\s+/g," ");a.appendChild(tip);d.appendChild(a);dots.appendChild(d);});
+const dlis=[...dots.children];
+const spy=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){lis.forEach(l=>l.classList.toggle("active",l.dataset.sec===e.target.id));dlis.forEach(l=>l.classList.toggle("active",l.dataset.sec===e.target.id));}})},{rootMargin:"-30% 0px -60% 0px"});
+$$(".sec",content).forEach(s=>spy.observe(s));
+const bar=$("#bar");const onScroll=()=>{const h=document.documentElement,max=h.scrollHeight-h.clientHeight;bar.style.transform=`scaleX(${max>0?h.scrollTop/max:0})`;};
+addEventListener("scroll",onScroll,{passive:true});onScroll();
+
+// 目次を畳む・開く（PC の幅。選んだ状態はこの端末に覚える。初めては、幅 1600px 未満なら畳む）
+{const sh=$(".shell"),fb=$("#toc-fold");let pref=null;try{pref=localStorage.getItem("hb.toc")}catch(_){}
+  const setFold=(f,save)=>{sh.classList.toggle("folded",f);fb.setAttribute("aria-expanded",!f);fb.textContent=f?"目次":"目次を畳む";if(save){try{localStorage.setItem("hb.toc",f?"0":"1")}catch(_){}}
+    setTimeout(()=>dispatchEvent(new Event("resize")),30);};
+  setFold(pref===null?innerWidth<1600:pref==="0",false);fb.addEventListener("click",()=>setFold(!sh.classList.contains("folded"),true));}
+// drawer
+const toc=$("#toc"),btn=$("#toc-btn"),mq=matchMedia("(max-width:1080px)");
+const setDrawer=open=>{if(!mq.matches){toc.hidden=false;return}toc.hidden=!open;btn.setAttribute("aria-expanded",open);btn.firstChild.textContent=open?"閉じる":"目次";};
+btn.addEventListener("click",()=>setDrawer(toc.hidden));
+toc.addEventListener("click",e=>{if(e.target.closest("a")&&mq.matches)setDrawer(false)});
+mq.addEventListener("change",()=>setDrawer(false));setDrawer(false);
+
+// phrase wrapping (after all text is in place, before math)
+phraseWrap($("#page"));
+
+// math
+window.__typeset=()=>{const ms=$$(".math:not(.pre)",content);if(!ms.length)return;MathJax.typesetPromise(ms).catch(()=>ms.forEach(m=>{m.classList.add("raw");m.textContent=m.dataset.tex}));};
+if(window.__mj)window.__typeset();
+setTimeout(()=>{if(!window.__mj)$$(".math:not(.pre)",content).forEach(m=>{if(!m.querySelector("mjx-container")){m.classList.add("raw");m.textContent=m.dataset.tex}})},9000);
+
+if(location.hash){const t=document.getElementById(location.hash.slice(1));t&&setTimeout(()=>t.scrollIntoView(),60);}
+})();
+</script>
